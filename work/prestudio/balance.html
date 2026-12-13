@@ -1,0 +1,160 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Баланс · Школьная команда</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#172d30;font:15px/1.48 "Segoe UI",sans-serif;--g:#106955;--m:#637479;--line:#e2e7e8}button,select,input,textarea{font:inherit;color:inherit}button,select{cursor:pointer}button{background:white;border:1px solid var(--line);border-radius:11px;padding:10px 15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:550}button:hover{filter:brightness(.96);border-color:#a8c9c3}button:disabled{opacity:.5}svg{width:20px;height:20px;flex:none;vertical-align:middle}.primary{background:var(--g);color:white;border-color:transparent}.quiet{background:none;border:0;padding:7px;color:var(--g)}aside{position:fixed;inset:0 auto 0 0;background:white;width:224px;border-right:1px solid var(--line);padding:30px 16px;display:flex;flex-direction:column;overflow:auto;z-index:5}.brand{font-size:26px;font-weight:720;letter-spacing:-1px;display:flex;align-items:center;gap:10px;padding:0 10px 36px}.mark{display:flex;align-items:center;justify-content:center;gap:3px;width:38px;height:38px;background:#126b56;border-radius:13px}.mark i{width:5px;background:#d4ffa4;border-radius:5px;transform:skew(-14deg);height:13px}.mark i:nth-child(2){height:24px}.mark i:last-child{height:18px}aside button{width:100%;border:none;justify-content:start;padding:13px 14px;margin:3px 0;color:#536567;gap:13px}aside .on{color:var(--g);background:#e3f4ec}aside small{margin:15px 12px 8px;font-weight:600;font-size:11px;letter-spacing:1.4px}aside hr{border:0;border-top:1px solid var(--line);width:100%;margin:20px 0}.bottom{margin-top:auto;padding-top:28px}main{margin-left:224px;padding:30px 3.1vw 70px;max-width:1680px}h1,h2,h3,p{margin:0}h1{font-size:31px;line-height:1.2;letter-spacing:-1px}h2{font-size:19px;letter-spacing:-.45px}h3{font-size:16px}small,.sub{color:var(--m);font-size:13px}.row,.head,.who{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.head{justify-content:space-between}.top{margin-bottom:24px}.who{flex-wrap:nowrap;min-width:0}.who>div{min-width:0;overflow-wrap:anywhere}.who small,.item small{display:block}section,.tile{background:white;border:1px solid var(--line);border-radius:19px;padding:21px;box-shadow:0 3px 9px #192c3803;min-width:0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}.tile{padding:17px 19px}.tile b{font-size:30px;font-weight:650;letter-spacing:-1px}.bubble,.ava{display:inline-grid;place-items:center;flex:none;background:#dcf4ea;color:#08705a;width:39px;height:39px;border-radius:13px;font-size:14px;font-weight:650}.ava{border-radius:50%}.purple{background:#eee9ff;color:#684abf}.blue{background:#e3edff;color:#295ab4}.red{background:#ffe7e2;color:#ad3526}.amber{background:#fff1d3;color:#905500}.green{background:#dcf4ea;color:#106955}.neutral{background:#eef1f3;color:#52626a}.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(310px,1fr);gap:18px;margin:18px 0}.stack{display:grid;gap:15px}.item{padding:15px 0;border-bottom:1px solid #edf0f1;overflow-wrap:anywhere}.item:last-child{border:0;padding-bottom:0}.bar{height:9px;border-radius:10px;background:#edf0f2;overflow:hidden;margin-top:9px}.bar i{display:block;height:100%;border-radius:10px;background:#18a17e}.bar i.red{background:#ed705e}.bar i.amber{background:#edab40}.pill{display:inline-block;font-size:12px;padding:4px 9px;border-radius:8px;font-weight:600}.notice{padding:14px 16px;border-radius:13px;font-size:14px;overflow-wrap:anywhere}.notice+.notice{margin-top:9px}.notice small{color:inherit;display:block}.date{width:49px;text-align:center;flex:none;border-radius:12px;padding:6px;font-size:12px}.date b{display:block;font-size:20px;line-height:1.1}.table{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}td,th{padding:14px 9px;border-bottom:1px solid var(--line);min-width:100px}td:first-child{min-width:174px}th{color:var(--m);font-weight:500}tr:last-child td{border:0}.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.day{border:1px solid var(--line);border-radius:10px;padding:6px;min-height:102px;overflow:hidden}.day button{display:block;text-align:left;padding:3px 5px;width:100%;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:none;margin-bottom:3px}.day .today{background:#106955;color:white}.tabs{display:flex;flex-wrap:wrap;gap:5px}.tabs button{font-size:13px;padding:7px 11px}.tabs .on{background:#163d39;color:white}input,select,textarea{padding:11px 12px;border:1px solid #d5dfe1;border-radius:10px;background:white;max-width:100%}label{font-size:14px;font-weight:550;display:block;margin-top:12px}label>*{display:block;width:100%;margin-top:5px;font-weight:400}dialog{border:none;border-radius:22px;padding:25px;color:inherit;width:min(600px,96%);max-height:92dvh}dialog::backdrop{background:#12283573;backdrop-filter:blur(4px)}.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.duo>*{min-width:0}form .head:last-child{margin-top:19px}#err{color:#ab3423}.empty{padding:28px 6px;text-align:center;color:var(--m)}.mobile{display:none}#toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:#163d39;color:white;border-radius:14px;padding:12px 20px;z-index:8}button:focus-visible,input:focus,select:focus{outline:2px solid #46ae94}main b,main p,section{overflow-wrap:anywhere}
+@media(max-width:1120px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}@media(max-width:850px){aside{display:none}aside.show{display:flex;box-shadow:0 0 0 100vw #13283766}main{margin:0;padding:20px 4% 55px}.mobile{display:inline-flex}.cal{min-width:690px}h1{font-size:25px}.tile,section{padding:14px}.tile .bubble{width:30px;height:30px}.stats{gap:8px}.duo{grid-template-columns:1fr}.top button{padding:8px}.grid{grid-template-columns:minmax(0,1fr)}.tile .head{gap:4px}.tile small{font-size:12px}.head{gap:8px}}
+@media print{aside,button,dialog,.tabs,#toast,.mobile{display:none!important}main{margin:0;padding:0}section,.item,tr{break-inside:avoid}body{background:white}.grid{display:block}*{print-color-adjust:exact}}
+</style>
+<aside></aside><main></main><dialog><form></form></dialog><div id=toast hidden></div>
+<script>
+const $=s=>document.querySelector(s),main=$('main'),dlg=$('dialog'),form=$('form')
+const icons={overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',people:'M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 4a4 4 0 0 1 0 7 M17 15q5 0 5 6',date:'M4 5h16v16H4z M8 3v5 M16 3v5 M4 11h16 M8 15h2 M14 15h2',tasks:'M9 6h12 M9 12h12 M9 18h12 M2 5l2 2 2-3 M2 11l2 2 2-3 M2 17l2 2 2-3',risk:'M12 3 2 21h20z M12 10v4 M12 17v.5',chart:'M4 21V11h3v10z M11 21V3h3v18z M18 21V8h3v13z',ai:'M10 3Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 3 M18 2v7 M15 5.5h6',plus:'M12 5v14 M5 12h14',print:'M6 9V3h12v6 M6 17H3V9h18v8h-3 M6 14h12v7H6z'}
+const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[k]+'"/></svg>'
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const button=(a,t,c='',id='')=>'<button type="button" data-a="'+a+'" data-id="'+esc(id)+'" class="'+c+'">'+t+'</button>'
+const pill=(t,c='neutral')=>'<span class="pill '+c+'">'+esc(t)+'</span>'
+const fmt=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),dt=x=>new Date(x+'T12:00:00'),add=(x,n)=>{let d=dt(x);d.setDate(d.getDate()+n);return fmt(d)},today=fmt(new Date()),mon=x=>add(x,-((dt(x).getDay()+6)%7)),nice=x=>dt(x).toLocaleDateString('ru',{day:'numeric',month:'short'})
+let week=mon(today),month=today.slice(0,7)+'-01',page='overview',demo=false,D,real,filter='',timer,saveFn
+const nav={overview:'Обзор',people:'Сотрудники',date:'Календарь',tasks:'Поручения',chart:'Сравнение',risk:'Риски'}
+const empty=t=>'<div class="empty">'+t+'</div>',uid=()=>crypto.randomUUID()
+async function api(path,obj){let r=await fetch('/'+path,obj?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)}:{}),v=await r.json();if(!r.ok)throw Error(v.error);return v}
+function toast(t){$('#toast').hidden=false;$('#toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,4000)}
+function sample(){
+ week=add(mon(today),7)
+ let staff=[['Алия Садыкова','Координатор','программа, заявки, форматы, рассылка, согласование',90],['Арман Беков','Учитель информатики','техника, форматы',90],['Дана Ахметова','Классный руководитель','рассылка, связь',60],['Ерлан Омаров','Заместитель директора','согласование, кабинет',45]].map(([name,role,skills,capacity],i)=>({name,role,skills,capacity,id:i+1,schedule:'Будни после 14:00'}))
+ let events=[{id:'expo',name:'Выставка ИТ-проектов',date:add(week,4),place:'Кабинет информатики',time:'14:00',type:'Выставка'},{id:'math',name:'Городская олимпиада',date:add(week,9),time:'09:00',place:'Лицей',type:'Выезд'},{id:'parents',name:'Родительская встреча',date:add(week,11),time:'17:00',place:'Актовый зал',type:'Собрание'}]
+ let tasks=[['Составить программу',1,35,'программа',1],['Сверить заявки',1,10,'заявки',1],['Проверить форматы файлов',1,15,'форматы',2],['Подготовить уведомления',1,20,'рассылка',3],['Согласовать изменения',1,30,'согласование',3],['Проверить технику',2,60,'техника',2],['Связаться с командами',3,30,'связь',1],['Подтвердить кабинет',4,35,'кабинет',0]].map(([name,who,min,skill,n],i)=>({id:'t'+i,name,who,min,skill,date:add(week,n),event:'expo',done:false,rule:['Менять порядок внутри часа. Продление согласовать с заместителем директора.','Седьмую заявку передать заместителю директора.','При несовместимости запросить резервную запись у команды.','Использовать ссылку координатора. Время не менять.','Выпускать исправленную программу до открытия.','Когда две минуты резерва исчерпаны, включить запись.','Подтвердить получение времени обеими командами.','Согласовать смену помещения и уведомить координатора.'][i]}))
+ return {staff,events,tasks}
+}
+const person=id=>D.staff.find(p=>p.id===id),eventBy=id=>D.events.find(e=>e.id===id),taskBy=id=>D.tasks.find(t=>t.id===id)
+const weekly=(w=week)=>D.tasks.filter(t=>mon(t.date)===w)
+const sum=ts=>ts.reduce((n,t)=>n+t.min,0)
+function load(p,w=week,except=''){return sum(weekly(w).filter(t=>t.who===p.id&&t.id!==except))}
+function pct(n,c){return c?Math.round(n*100/c)+'%':n?'Нет резерва':'—'}
+const color=(n,c)=>n>c?'red':!c?'neutral':n>=.9*c?'amber':'green'
+const bar=(n,c)=>'<div class="bar"><i class="'+color(n,c)+'" style="width:'+Math.min(100,100*n/(c||1))+'%"></i></div>'
+function who(p){return '<div class="who"><span class="ava '+['purple','green','blue','amber'][p.id%4]+'">'+esc(p.name.split(/\s+/).slice(0,2).map(x=>x[0]).join(''))+'</span><div><b>'+esc(p.name)+'</b><small>'+esc(p.role)+'</small></div></div>'}
+function issues(){
+ let out=[],ts=weekly()
+ for(let p of D.staff){
+ let n=load(p),list=ts.filter(t=>t.who===p.id)
+ if(n>p.capacity)out.push(['red','Перегрузка · '+p.name,'Не хватает '+(n-p.capacity)+' мин. Обсудите передачу части работы.',list.find(t=>!t.done)?.id])
+ if(ts.length>=4&&list.length*2>=ts.length&&D.staff.length>1)out.push(['amber','Концентрация поручений · '+p.name,list.length+' из '+ts.length+' задач недели. Уточните, справедливо ли распределены сложные операции.',list.find(t=>!t.done)?.id])
+ for(let t of list)if(!t.done&&list.some(z=>z.event!==t.event&&z.date===t.date&&!z.done)) {out.push(['amber','Возможный конфликт ролей · '+p.name,'На '+nice(t.date)+' есть поручения по разным мероприятиям. Сверьте время и приоритеты.',t.id]);break}
+ }
+ for(let t of ts.filter(x=>!x.done)){
+ if(!person(t.who)||!t.rule)out.push(['amber','Неясная ответственность · '+t.name,!person(t.who)?'Нет исполнителя. Согласуйте роль.':'Уточните предел самостоятельности и к кому обратиться.',t.id])
+ if(t.date<today)out.push(['red','Срок прошёл · '+t.name,'Проверьте статус и предложите помощь.',t.id])
+ }
+ return out
+}
+function riskList(list){return list.map(([c,h,t,id])=>'<div class="notice '+c+'"><b>'+esc(h)+'</b><small>'+esc(t)+'</small>'+(id?button('compare','Разобрать →','quiet',id):'')+'</div>').join('')||empty('По заданным правилам сигналов нет.')}
+function overview(){
+ if(!D.staff.length&&!D.events.length)return '<section style="padding:clamp(25px,4vw,64px);background:linear-gradient(115deg,#103d37,#106955);color:white"><span class="pill green">Планирование школьной недели</span><h1 style="margin:24px 0 14px;max-width:660px;font-size:clamp(31px,4vw,54px)">Кому поручить задачу и сколько времени останется?</h1><p style="max-width:570px;margin-bottom:24px;color:#dcf3ec">Попробуйте распределить работу на выставке ИТ-проектов или соберите собственную команду. Для расчёта не нужен интернет.</p><div class="row">'+button('demo','Попробовать на примере →','green')+button('staff','＋ Добавить сотрудника','','')+'</div></section><div class="stats">'+[['people','Команда','Укажите навыки и свободные минуты.'],['date','Календарь','Запланируйте событие и место.'],['tasks','Поручения','Опишите результат и границы решения.'],['chart','Сравнение','Проверьте нагрузку до передачи задачи.']].map(([k,h,l])=>'<section><span class="bubble">'+icon(k)+'</span><h3 style="margin:12px 0">'+h+'</h3><small>'+l+'</small></section>').join('')+'</div>'
+
+ let ts=weekly(),es=D.events.filter(e=>mon(e.date)===week),rs=issues(),total=D.staff.reduce((v,p)=>v+p.capacity,0)
+ let stats=[['people','Сотрудники',D.staff.length,'Лимит '+total+' мин','green'],['date','Мероприятия',es.length,'На этой неделе','purple'],['tasks','Поручения',ts.length,ts.filter(t=>t.done).length+' выполнено','blue'],['risk','Сигналы',rs.length,'Для обсуждения','amber']]
+ return '<div class="stats">'+stats.map(([k,l,n,s,c])=>'<div class="tile"><div class="head"><small>'+l+'</small><span class="bubble '+c+'">'+icon(k)+'</span></div><div class="head"><b>'+n+'</b><small>'+s+'</small></div></div>').join('')+'</div>'+
+ '<div class="grid"><section><div class="head"><h2>Загрузка команды</h2>'+button('nav','Сравнить →','quiet','chart')+'</div><small>Назначено '+sum(ts.filter(t=>person(t.who)))+' из '+total+' мин за неделю</small>'+
+ (D.staff.map(p=>{let n=load(p);return '<div class="item"><div class="head">'+who(p)+'<div class="row"><small>'+n+' / '+p.capacity+' мин</small>'+pill(pct(n,p.capacity),color(n,p.capacity))+'</div></div>'+bar(n,p.capacity)+'</div>'}).join('')||empty(button('staff','Добавить сотрудника','primary')))+'</section><section><div class="head"><h2>Ближайшие события</h2>'+button('nav','Все →','quiet','date')+'</div>'+
+ (D.events.filter(e=>e.date>=week).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,4).map((e,i)=>'<div class="item who"><div class="date '+['purple','green','blue','amber'][i]+'"><b>'+dt(e.date).getDate()+'</b>'+nice(e.date).split(' ')[1]+'</div><div>'+button('event',esc(e.name),'quiet',e.id)+'<small>'+esc(e.time+' · '+e.place)+'</small></div></div>').join('')||empty('В календаре пока пусто'))+button('event','＋ Мероприятие','quiet')+'</section></div><section><div class="head" style="margin-bottom:14px"><h2>Требуют внимания</h2>'+button('nav','Все сигналы →','quiet','risk')+'</div>'+riskList(rs.slice(0,3))+'</section>'
+}
+function calendar(){
+ let days='',start=mon(month)
+ for(let i=0;i<42;i++){let day=add(start,i)
+ days+='<div class="day" style="background:'+(day.slice(0,7)===month.slice(0,7)?'white':'#f5f6f8')+'">'+button('newDate',dt(day).getDate(),day===today?'today':'',day)+D.events.filter(e=>e.date===day).map(e=>button('event',esc(e.time+' '+e.name),'purple',e.id)).join('')+D.tasks.filter(t=>t.date===day).map(t=>button('task',esc((t.done?'✓ ':'')+t.name),t.done?'neutral':'green',t.id)).join('')+'</div>'}
+ return '<section><div class="head"><h2>'+dt(month).toLocaleDateString('ru',{month:'long',year:'numeric'})+'</h2><div class="row">'+button('prev','‹')+button('now','Сегодня')+button('next','›')+'</div></div><p class="sub" style="margin:14px 0">Нажмите число, чтобы добавить событие. Фиолетовым отмечены мероприятия, зелёным — поручения.</p><div class="table"><div class="cal">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>'<b>'+x+'</b>').join('')+days+'</div></div></section>'
+}
+function options(pairs,value){return pairs.map(([k,v])=>'<option value="'+esc(k)+'" '+(String(k)===String(value)?'selected':'')+'>'+esc(v)+'</option>').join('')}
+function people(){return '<div class="stack">'+(D.staff.map(p=>'<section><div class="head">'+who(p)+button('staff','Изменить','',p.id)+'</div><p style="margin-top:14px">'+esc(p.skills||'Навыки не указаны')+'</p><small>'+esc(p.schedule)+' · '+load(p)+' из '+p.capacity+' мин</small>'+bar(load(p),p.capacity)+'</section>').join('')||empty(button('staff','＋ Первый сотрудник','primary')))+'</div>'}
+function tasks(){
+ let ts=(filter?D.tasks.filter(t=>t.event===filter):weekly()).sort((a,b)=>a.date.localeCompare(b.date))
+ return '<section><div class="head"><select id="eventFilter">'+options([['','Все события недели'],...D.events.map(e=>[e.id,e.name+' · все даты'])],filter)+'</select>'+button('task','＋ Поручение','primary')+'</div>'+ (ts.map(t=>'<div class="item"><div class="head"><div><b>'+esc(t.name)+'</b> '+pill(t.done?'Готово':nice(t.date),t.done?'green':'purple')+'<small>'+esc(eventBy(t.event)?.name)+' · '+esc(person(t.who)?.name||'Не назначено')+' · '+t.min+' мин</small></div><div class="row">'+button('toggle',t.done?'Вернуть':'✓ Готово','',t.id)+button('task','Правка','',t.id)+(t.done?'':button('compare','Подбор →','quiet',t.id))+'</div></div><small>'+esc(t.rule||'Границы полномочий не указаны')+'</small></div>').join('')||empty('Задач нет. Добавьте мероприятие и поручение.'))+'</section>'
+}
+function compare(){
+ let choices=weekly().filter(t=>!t.done)
+ if(!choices.length)return '<section>'+empty('На этой неделе нет открытых задач. ' +button('task','Создать поручение','primary'))+'</section>'
+ let t=choices.find(t=>t.id===filter)||choices[0];filter=t.id
+ let scores=D.staff.map(p=>{
+ let before=load(p),after=load(p,week,t.id)+t.min,fit=t.skill&&p.skills.toLowerCase().split(/[,;]/).map(x=>x.trim()).includes(t.skill.trim().toLowerCase())
+ return {p,before,after,fit,valid:after<=p.capacity}}).sort((a,b)=>Number(b.valid)-Number(a.valid)||Number(b.fit)-Number(a.fit)||a.after/(a.p.capacity||.01)-b.after/(b.p.capacity||.01))
+ let best=scores.find(x=>x.valid&&x.fit)
+ return '<section><h2>Кому передать задачу?</h2><label>Поручение<select id="chooseTask">'+options(choices.map(t=>[t.id,t.name+' · '+eventBy(t.event)?.name]),t.id)+'</select></label><p style="margin:14px 0">'+pill(t.min+' мин','purple')+' '+pill(t.skill||'Навык не указан')+' Сейчас: '+esc(person(t.who)?.name||'не назначено')+'</p><div class="notice '+(best?'green':'amber')+'">'+(best?'<b>'+esc(best.p.name)+'</b> · навык совпадает, после назначения останется '+(best.p.capacity-best.after)+' мин.':'Нет точного совпадения навыка и доступного времени. Обсудите подготовку или измените условия.')+'</div><div class="table"><table><thead><tr><th>Кандидат</th><th>Сейчас</th><th>После</th><th>Резерв</th><th>Решение</th></tr></thead><tbody>'+
+ scores.map(({p,before,after,fit,valid})=>'<tr><td>'+who(p)+'<small>'+esc(p.schedule)+'</small>'+pill(fit?'Навык совпадает':'Проверить навык',fit?'green':'neutral')+'</td><td>'+before+' мин</td><td>'+after+' / '+p.capacity+' мин '+pill(pct(after,p.capacity),color(after,p.capacity))+'</td><td>'+(p.capacity-after)+' мин</td><td>'+(p.id===t.who?'Назначен':valid?button('assign','Выбрать',p===best?.p?'primary':'',p.id):pill('Перегрузка','red'))+'</td></tr>').join('')+'</tbody></table></div><p class="sub" style="margin-top:18px">Каждая строка — отдельный вариант. При передаче текущий исполнитель освободит '+(person(t.who)?t.min:0)+' мин. Среди подходящих по навыку и времени первым показан сотрудник с наименьшей долей занятого времени. Сверьте график и получите согласие.</p></section>'
+}
+function render(){
+ $('aside').innerHTML='<div class="brand"><span class="mark"><i></i><i></i><i></i></span>Баланс</div><small>УПРАВЛЕНИЕ</small>'+Object.entries(nav).map(([k,v])=>button('nav',icon(k)+v,page===k?'on':'',k)).join('')+'<hr>'+button('advisor',icon('ai')+'Советник ИИ','purple')+'<div class="bottom">'+button('print',icon('print')+'Печать / PDF')+button('demo',demo?'В рабочую базу':'Демо выставки','green')+'</div>'
+ main.innerHTML='<div class="head top"><div class="row">'+button('menu','☰','mobile')+'<h1>'+nav[page]+'</h1></div><div class="row">'+button('staff',icon('people')+' Сотрудник')+button('event',icon('plus')+' Мероприятие','primary')+'</div></div>'+
+ (demo?'<div class="notice purple head" style="margin-bottom:16px">Демо · выставка ИТ-проектов<div>'+button('reset','Сбросить','quiet')+button('demo','Выйти','quiet')+'</div></div>':'')+
+ (!demo&&!D.events.length&&(D.staff.length||page!=='overview')?'<div class="notice green head" style="margin-bottom:16px">Знакомство с системой на примере школьной выставки'+button('demo','Открыть демо →')+'</div>':'')+
+ (page==='date'?'':'<div class="head" style="margin-bottom:16px"><div class="row">'+button('prev','‹')+'<b>'+nice(week)+' — '+nice(add(week,6))+' '+week.slice(0,4)+'</b>'+button('next','›')+button('now','Сегодня','quiet')+'</div>'+(page==='tasks'?'':button('task','＋ Поручение'))+'</div>')+
+ ({overview,people,date:calendar,tasks,chart:compare,risk:()=>'<section><h2>Сигналы для обсуждения</h2><p class="sub" style="margin:12px 0">Проверяем лимиты, концентрацию половины задач при четырёх и более поручениях, совпадение сроков разных событий, просрочки и неясные роли. Это поводы для разговора, а не психологическая диагностика.</p>'+riskList(issues())+'</section>'})[page]()
+}
+function field(k,title,value='',type='text',attrs='required'){return '<label>'+title+'<input name="'+k+'" type="'+type+'" '+attrs+' value="'+esc(value)+'"></label>'}
+function select(k,title,list,value){return '<label>'+title+'<select name="'+k+'" required>'+options(list,value)+'</select></label>'}
+function modal(title,body,fn,remove,extra=''){
+ form.innerHTML='<div class="head"><h2>'+title+'</h2>'+button('close','✕','quiet')+'</div>'+body+'<p id="err"></p><div class="head">'+(remove?button('remove','Удалить','red'):'<span></span>')+'<div class="row">'+extra+'<button class="primary">Сохранить</button></div></div>'
+ saveFn=fn;form.removeFn=remove;if(!dlg.open)dlg.showModal()
+}
+function dayDefault(){return mon(today)===week?today:week}
+function staffForm(p={}){
+ modal(p.id?'Профиль сотрудника':'Новый сотрудник',field('name','Имя или псевдоним',p.name)+field('role','Должность или роль',p.role)+field('skills','Навыки через запятую',p.skills,'text','maxlength=500 placeholder="техника, регистрация"')+field('schedule','График и ограничения',p.schedule,'text','maxlength=500')+field('capacity','Лимит в неделю на все мероприятия, мин',p.capacity,'number','min=0 max=10080 required')+'<small>Профиль общий для всех недель. Ноль означает отсутствие резерва.</small>',x=>changeStaff({...x,id:p.id,capacity:+x.capacity}),p.id?()=>changeStaff(p,true):null)
+}
+async function changeStaff(p,del=false){
+ if(del&&D.tasks.some(t=>t.who===p.id))throw Error('Сначала передайте все задачи сотрудника.')
+ if(demo){p.id??=Math.max(0,...D.staff.map(p=>p.id))+1;D.staff=D.staff.filter(z=>z.id!==p.id);if(!del)D.staff.push(p);remember()}
+ else D.staff=await api(del?'removeStaff':'saveStaff',p)
+}
+function eventForm(e={},date=dayDefault()){
+ modal(e.id?'Мероприятие':'Новое мероприятие',field('name','Название',e.name)+field('type','Тип мероприятия',e.type||'Школьное событие')+'<div class="duo">'+field('date','Дата',e.date||date,'date')+field('time','Начало',e.time||'14:00','time')+'</div>'+field('place','Место',e.place)+'<small>Сроки подготовки задаются отдельно для каждого поручения.</small>',async x=>{
+ let obj={id:e.id||uid(),...x}
+ await persist('events',obj);week=mon(obj.date);month=obj.date.slice(0,7)+'-01';page='tasks';filter=obj.id
+ },e.id?async()=>{if(D.tasks.some(t=>t.event===e.id))throw Error('Сначала перенесите или удалите поручения.');await persist('events',e,true);filter=''}:null,e.id?button('openEvent','Поручения','',e.id):'')
+}
+function taskForm(t={}){
+ if(!D.events.length){toast('Сначала создайте мероприятие');return eventForm()}
+ let ev=eventBy(t.event||filter)||D.events[0]
+ modal(t.id?'Поручение':'Новое поручение',select('event','Мероприятие',D.events.map(x=>[x.id,x.name]),ev.id)+field('name','Что должно быть готово',t.name)+field('skill','Нужный навык',t.skill,'text','list=skills')+'<datalist id=skills>'+options([...new Set(D.staff.flatMap(x=>x.skills.split(/[,;]/).map(x=>x.trim())))].map(x=>[x,x]))+'</datalist><div class="duo">'+field('date','Срок подготовки',t.date||(filter===ev.id?ev.date:dayDefault()),'date')+field('min','Длительность, мин',t.min,'number','required min=1 max=10080')+'</div>'+select('who','Исполнитель',[[0,'Пока не назначен'],...D.staff.map(p=>[p.id,p.name+' · '+p.role])],t.who||0)+field('rule','Что решает сам и с кем согласует исключения',t.rule,'text','maxlength=600'),async x=>{
+ let obj={...t,...x,id:t.id||uid(),min:+x.min,who:+x.who,done:!!t.done},p=person(obj.who)
+ if(p&&load(p,mon(obj.date),obj.id)+obj.min>p.capacity&&!confirm('Превышен недельный лимит. Сохранить для разбора перегрузки?'))throw Error('Выберите другого сотрудника.')
+ await persist('tasks',obj);week=mon(obj.date);page='tasks';filter=obj.event
+ },t.id?()=>persist('tasks',t,true):null)
+}
+function remember(){sessionStorage.setItem('balance-demo',JSON.stringify(D))}
+async function persist(key,obj,del=false){
+ let list=D[key].filter(z=>z.id!==obj.id);if(!del)list.push(obj)
+ if(!demo){let r=await api('planner',{events:D.events,tasks:D.tasks,v:D.v,[key]:list});D.v=r.v}
+ D[key]=list;if(demo)remember()
+}
+function finish(){dlg.close();render();toast('Сохранено')}
+function fail(e){if(dlg.open)$('#err').textContent=e.message;else toast(e.message)}
+form.onsubmit=async e=>{e.preventDefault();let b=form.querySelector('button.primary');b.disabled=true;try{let x=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));if(!x.name||'role' in x&&!x.role)throw Error('Заполните обязательные поля.');await saveFn(x);finish()}catch(e){fail(e)}finally{b.disabled=false}}
+document.onchange=e=>{if(['eventFilter','chooseTask'].includes(e.target.id)){filter=e.target.value;render()}}
+document.onclick=async e=>{
+ let b=e.target.closest('[data-a]');if(!b){if(!e.target.closest('aside'))$('aside').classList.remove('show');return}
+ let {a,id}=b.dataset
+ try{
+ if(a==='menu')return $('aside').classList.toggle('show')
+ $('aside').classList.remove('show')
+ if(a==='nav'){page=id;filter='';month=add(week,3).slice(0,7)+'-01'}
+ if(a==='demo'){demo=!demo;if(!demo)real=await api('planner');D=demo?(JSON.parse(sessionStorage.getItem('balance-demo'))||sample()):real;if(demo){remember();week=mon(D.events.find(e=>e.id==='expo')?.date||today)}page='overview';filter=''}
+ if(a==='reset'){if(!confirm('Сбросить только учебные данные?'))return;D=sample();remember();page='overview'}
+ if(['prev','next','now'].includes(a)){let n=a==='next'?1:-1;filter='';if(page==='date'){let day=dt(month);day.setMonth(day.getMonth()+n);month=a==='now'?today.slice(0,7)+'-01':fmt(day);week=mon(month)}else week=a==='now'?mon(today):add(week,n*7)}
+ if(a==='staff')return staffForm(person(+id))
+ if(a==='event')return eventForm(eventBy(id))
+ if(a==='newDate')return eventForm({},id)
+ if(a==='task')return taskForm(taskBy(id))
+ if(a==='openEvent'){dlg.close();filter=id;page='tasks';week=mon(eventBy(id).date)}
+ if(a==='close')return dlg.close()
+ if(a==='remove'){if(confirm('Удалить запись?')){await form.removeFn();finish()}return}
+ if(a==='toggle'){let t=taskBy(id);await persist('tasks',{...t,done:!t.done})}
+ if(a==='compare'){page='chart';filter=id}
+ if(a==='assign'){let t=taskBy(filter),p=person(+id);if(!confirm('Передать «'+t.name+'» сотруднику '+p.name+'? Подтвердите согласование нагрузки.'))return;await persist('tasks',{...t,who:p.id});toast('Назначение сохранено')}
+ if(a==='print')return window.print()
+ if(a==='advisor'){
+ let summary=D.staff.map(p=>p.role+': '+load(p)+' из '+p.capacity+' мин').join('; ')
+ sessionStorage.setItem('backTo',JSON.stringify({page,week,month,demo,filter}));sessionStorage.setItem('brief','Помоги обсудить распределение нагрузки за неделю '+week+'. '+summary+'. Предложи вопросы для разговора с командой.');location.href='/advisor';return}
+ render()
+ }catch(err){fail(err)}
+}
+api('planner').then(x=>{D=real=x;if(location.hash==='#return'){let old=JSON.parse(sessionStorage.getItem('backTo'));if(old){({page,week,month,demo,filter}=old);if(demo)D=JSON.parse(sessionStorage.getItem('balance-demo'))||sample()}history.replaceState(null,'','/')}render()}).catch(fail)
+</script></html>
