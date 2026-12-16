@@ -1,0 +1,146 @@
+/* Team meeting */
+.meetNav,.meetTabs,.planMode,.keyDots,.planHero,.demoRoles{display:flex;align-items:center;gap:10px}
+.meetNav{justify-content:space-between;flex-wrap:wrap;margin:14px 0 18px}
+.meetTabs,.planMode{padding:4px;background:#e4ece9;border-radius:14px;gap:2px}
+.meetTabs button,.planMode button{border:0;background:transparent;color:#48645e}
+.meetTabs button.picked,.planMode button.picked{color:#105b4e;background:white;box-shadow:0 2px 5px #153f3515}
+.meetTabs button{padding:8px 16px;font-size:14px}
+.meetTabs i,.voiceOption em{font-style:normal;border-radius:50%;width:23px;height:23px;font-size:12px;background:#cfdeda;display:grid;place-items:center}
+.meetTabs .picked i{background:#086756;color:white}
+.meetNav>.row b{font-size:14px}
+#meeting,#meeting .head>*,.meetSplit>*,.moveOption>*{min-width:0;overflow-wrap:anywhere}
+.planHero{background:radial-gradient(ellipse at bottom right,#19765d,transparent 70%),#0c4038;color:white;padding:22px 30px;gap:28px;isolation:isolate;overflow:hidden;position:relative;border-radius:21px;margin-bottom:16px}
+.planHero:after{content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(ellipse 43% 115% at 86% 207%,transparent 0 14px,#c0f3ba42 15px,transparent 16px 24px);mask-image:linear-gradient(90deg,transparent 38%,black)}
+.planHero>div:first-child{padding-right:28px;border-right:1px solid #ffffff35}
+.heroNum{font-size:clamp(34px,3vw,52px);font-weight:650;line-height:1.2;letter-spacing:-.04em;white-space:nowrap}
+.heroNum span{color:#8ec6b3;font-weight:400}
+.heroNum b{color:#cdfba4}
+.planHero p{color:#d6efe6;margin:5px 0 0}
+.planHero h2{font-size:clamp(20px,1.6vw,29px);margin:0;line-height:1.2}
+.planHero button{margin-left:auto;white-space:nowrap;flex-shrink:0}
+.meetSplit{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(348px,1fr);gap:16px;align-items:start}
+.keyDots{font-size:12px;color:#55716a;gap:13px}
+.keyDots span:before{content:"";background:#c7d7d4;display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.keyDots span:nth-child(2):before{background:#139278}
+.keyDots span:last-child:before{width:2px;background:#183a35}
+.planLine{margin-top:17px}
+.planLine>.head{gap:4px}
+.loadNum{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.loadNum span{color:#627976}
+.loadNum b{font-size:19px}
+.ruler{position:relative;margin-top:9px;background:linear-gradient(90deg,#edf2f1 98%,transparent 98%) 0 0/10% 100%;border-radius:5px}
+.ruler div{height:6px;border-radius:4px;background:#bdcfcb}
+.ruler div+div{height:9px;margin-top:3px;background:#129478}
+.ruler div.added{background:#7660c2}
+.ruler div.hot{background:#e46753}
+.ruler i{position:absolute;bottom:-3px;top:-3px;width:2px;background:#153d35}
+.planLine>small{display:block;margin-top:5px}
+.planLine .danger{color:#a53f23}
+.stress,.recordHint{border-radius:14px;background:#eff5f3;padding:14px;margin-top:18px}
+.stress label{margin:0}
+.stress select{background:white}
+.planMode{margin-top:17px}
+.planMode button{padding:9px 4px;font-size:14px;flex:1}
+#meeting p.note{font-size:14px;line-height:1.5;margin:12px 0 16px}
+.moveOption{cursor:pointer;display:grid;gap:10px;grid-template-columns:20px 1fr;border:1px solid #d9e3e0;padding:15px;border-radius:15px;margin:12px 0;font-size:14px}
+.moveOption.enabled{background:#f1f9f6;border-color:#99d2be}
+.moveOption input{width:18px;height:18px;margin:2px 0;accent-color:#107961}
+.moveOption .head{font-size:15px;gap:6px;margin-bottom:6px}
+.moveOption strong{color:#156a56;white-space:nowrap}
+.moveOption small{display:block;margin-top:5px}
+.suggestions>button,.opinionBox>.primary{width:100%;margin-top:16px}
+.suggestions>small{display:block;margin:14px 0 0;line-height:1.5}
+.questionSelect label{display:flex;align-items:center;gap:12px;white-space:nowrap;margin:0 0 16px}
+.questionSelect select{width:auto;flex:1;max-width:620px}
+.opinionBox .qHeading{font-size:clamp(23px,2vw,32px);line-height:1.15;margin:20px 0 14px}
+.qHeading+p,.ownership>p{color:#506c66;border-bottom:1px solid #dce7e4;padding-bottom:18px;margin-bottom:20px}
+.voiceOption{width:100%;justify-content:flex-start;gap:13px;margin:12px 0;padding:14px 16px;text-align:left;font-size:15px}
+.voiceOption em{flex-shrink:0;background:#ddf3ea;color:#135c50;width:28px;height:28px}
+.voiceOption:hover{background:#eef8f4;border-color:#55a890}
+.sealed{text-align:center;background:#ecf7f3;border-radius:15px;padding:26px 15px;margin:18px 0 0}
+.sealed svg{width:44px;height:44px;color:#0c705f}
+.sealed p{margin:7px auto}
+.roleLine{margin:15px 0}
+.roleLine>small{display:block;margin-bottom:6px}
+.ownership>.row{margin-top:18px}
+.demoRoles{padding:12px 16px;border-radius:16px;margin:16px 0;background:#ebe7f9}
+.demoRoles b{margin-right:8px;color:#4c4180}
+.opinion{margin-top:17px}
+.opinion .head{font-size:14px}
+.opinion strong{white-space:nowrap}
+.opinion>div+div{height:12px;border-radius:10px;margin:6px 0 17px;background:#eaf2ef;overflow:hidden}
+.opinion i{display:block;background:#0d9377;height:100%;border-radius:10px}
+.minutes h2{font-size:27px}
+.minutes h3{margin-top:26px;font-size:19px}
+.minutes .actionRow p{margin:5px 0 0;white-space:pre-line}
+.blankMeeting{padding:40px;max-width:650px;margin:60px auto}
+@media(min-width:851px) and (max-height:840px){aside{padding-top:16px}aside .brand{padding-bottom:12px}aside>small{margin-top:11px}aside button{padding:7px 11px}aside .bottom{padding-top:6px}}
+@media(max-width:1150px){.planHero{gap:15px;padding:20px}.planHero>div:first-child{padding-right:16px}.meetSplit{grid-template-columns:1fr 1fr}.planLine .who small{display:none}.keyDots{flex-wrap:wrap}.moveOption{padding:11px}.planHero button{white-space:normal;max-width:145px}}
+@media(max-width:1010px){.meetSplit{grid-template-columns:1fr}.planHero{flex-wrap:wrap}.planHero button{margin:0;max-width:none}.loadMap{order:2}}
+@media(max-width:620px){.meetTabs{width:100%}.meetTabs button{font-size:13px;padding:8px;flex:1}.meetTabs i{display:none}.planHero{gap:12px;padding:18px}.planHero>div:first-child{border:none}.heroNum{font-size:34px}.planHero button{width:100%}.planLine .who b{font-size:13px}.loadNum{font-size:12px}.loadNum b{font-size:16px}.questionSelect label{display:block}.questionSelect select{width:100%}.moveOption .head{font-size:14px}.demoRoles{gap:5px}.demoRoles b{width:100%}.demoRoles button{font-size:13px;padding:8px}.planMode button{font-size:13px}}
+@media print{.meetNav,.demoRoles,.questionSelect{display:none}.minutes{border:0;box-shadow:none;break-inside:auto;padding:0}.minutes .actionRow{break-inside:avoid}.minutes h3{break-after:avoid}}
+.agendaHead{margin:0 0 16px}
+.agendaHead select{max-width:560px;flex:1}
+.agendaHero{color:white;background:linear-gradient(116deg,#0c3d36,#126350);padding:21px 27px;border-radius:20px;margin-bottom:16px;font-size:14px}
+.agendaHero.overTime{background:linear-gradient(115deg,#572f33,#923e2d)}
+.agendaHero h2{font-size:28px;line-height:1.1;margin:5px 0 0}
+.agendaHero .head>b,.agendaHero .head div>b{font-size:21px}
+.overTime .eyebrow{color:#ffd6bd}
+.timeRail{display:flex;background:#ffffff29;border-radius:8px;margin:18px 0 10px;position:relative}
+.timeRail>div{height:36px;display:grid;place-content:center;border-radius:7px;color:#16332e;font-size:13px;font-weight:700;overflow:hidden}
+.timeRail i{background:white;position:absolute;top:-6px;bottom:-6px;width:2px}
+.slotLine{display:grid;grid-template-columns:32px 1fr auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.slotLine>span{height:32px;border-radius:10px;display:grid;place-items:center;font-size:14px;font-weight:700}
+.slotLine small{display:block;margin-top:2px}
+.slotKeys{display:flex;align-items:center;gap:6px;font-size:13px}
+.slotKeys b{min-width:44px;text-align:center}
+.slotKeys button,.slotKeys span{width:32px;height:32px;padding:0}
+.agendaAuthority .who{margin:16px 0}
+.agendaAuthority p{font-size:14px;line-height:1.5;color:#476660;margin:12px 0}
+.agendaAuthority hr{margin:18px 0}
+.agendaAuthority>button,.tryCase button{margin-top:9px;width:100%}
+.tryCase{background:#f0f5f4;border-radius:14px;padding:16px;margin:18px 0 8px}
+.tryCase button{font-size:14px}
+.agendaAuthority .demoRoles{margin-bottom:0}
+#meeting details{margin:15px 0;cursor:pointer}
+@media(max-width:1010px){.meetSplit:has(.slotLine) .agendaAuthority{order:-1}}
+@media(max-width:740px){.meetTabs{width:100%;display:grid;grid-template-columns:1fr 1fr}.meetTabs button{padding:8px;font-size:13px}.agendaHead select{max-width:100%;flex-basis:100%}.agendaHero{padding:18px}.agendaHero h2{font-size:23px}.slotLine{grid-template-columns:32px 1fr}.slotKeys{grid-column:2;justify-content:flex-start}.agendaAuthority .demoRoles{flex-wrap:wrap}}
+.previewFoot{border-top:1px solid #dae7e3;padding:10px 0 2px}
+.previewFoot button{font-size:13px}
+.showBanner .brand{color:#0a5747;padding:0;font-size:24px}
+.showBanner .mark{background:#cdffa5}
+.showBanner select{width:auto;min-width:0;max-width:100%;font-size:14px}
+.showBanner .row{min-width:0}
+.presenting aside{display:none}
+.presenting main{max-width:1520px;margin:0 auto;padding:14px 3vw 26px}
+.presenting .meetNav{margin:10px 0 14px}
+.presenting .meetSplit{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.presenting .planLine{margin-top:14px}
+.presenting .slotLine{padding:10px 0}
+.presenting .agendaHero{padding:15px 24px}
+.presenting .agendaHead{margin-bottom:12px}
+.presenting .agendaAuthority .demoRoles,.presenting .demoRoles{display:none}
+.presenting .meetSplit section{padding:18px 24px}
+.presenting .moveOption{padding:13px}
+.presenting .agendaAuthority .who,.presenting .agendaAuthority p,.presenting .tryCase{margin:12px 0}
+.presenting .agendaAuthority hr{margin:12px 0}
+.presenting .questionSelect select{max-width:none}
+@media(min-width:851px) and (max-height:810px){.scene{padding-top:24px;padding-bottom:22px;gap:20px}.pitch h1{font-size:clamp(46px,4.8vw,65px);margin:10px 0}.pitch>p{font-size:17px}.illustration{margin-top:18px;padding-top:15px}.mini{padding:7px 0}.presenting .planLine{margin-top:9px}.presenting .stress{margin-top:10px;padding:10px 12px}.presenting .stress label{display:flex;align-items:center;gap:10px;font-size:13px}.presenting .stress select{max-width:53%;font-size:13px;margin:0}.presenting .planHero{padding:14px 22px}.presenting .opinionBox .voiceOption{margin:7px 0}}
+@media(max-width:850px){.presenting .meetSplit{grid-template-columns:1fr}.presenting .meetSplit section{padding:16px}.showBanner select{font-size:13px}.showBanner button{padding:5px 0}}
+@media print{.showBanner{display:none}.presenting main{padding:0}}
+@media(prefers-reduced-motion:no-preference){.opinion i,.ruler div,.mini .bar i{animation:drawLoad .32s ease-out;transform-origin:left}@keyframes drawLoad{from{transform:scaleX(.02)}}}
+@media(min-width:851px) and (max-height:810px){
+ .presenting .agendaHead{position:absolute;top:70px;right:3vw;max-width:43vw}
+ .presenting .agendaHead select{max-width:320px;min-width:100px}
+ .presenting .agendaHead button{padding:10px;font-size:13px}
+ .presenting .agendaHero{padding:12px 22px}
+ .presenting .timeRail{margin:12px 0 8px}
+ .presenting .slotLine{padding:8px 0}
+ .presenting .meetSplit section{padding:15px 20px}
+ .presenting .planLine{margin-top:8px}
+ .presenting .moveOption{padding:11px}
+ .presenting .stress .notice{margin:6px 0 0;padding:6px 10px;font-size:13px}
+ .presenting .loadMap .ruler{margin-top:6px}
+}
+@media(max-width:1190px),(min-width:1600px){.presenting .agendaHead{position:static;max-width:none}}
+@media print{.minutes .recordHint button{display:none!important}}

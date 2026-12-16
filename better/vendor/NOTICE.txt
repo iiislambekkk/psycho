@@ -1,0 +1,8 @@
+Local browser dependencies for schedule import
+
+Files copied from the following npm packages, verified against their published package integrity hashes.
+tesseract.js 6.0.1 — tesseract.min.js, worker.min.js (Apache-2.0, see tesseract.LICENSE and bundle.LICENSE, worker.LICENSE)
+tesseract.js-core 6.0.0 — tesseract-core-lstm.wasm.js (Apache-2.0, see core.LICENSE)
+@tesseract.js-data/rus 1.0.0 — rus.traineddata.gz (4.0.0_best_int, Tesseract Russian trained language data, Apache-2.0)
+pdfjs-dist 5.4.624 — pdf.min.mjs, pdf.worker.min.mjs (Apache-2.0, see pdfjs.LICENSE)
+read-excel-file 5.8.8 — read-excel-file.min.js (MIT, see excel.LICENSE)

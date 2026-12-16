@@ -23,4 +23,4 @@ def command(j):
  ctx['today']=date.today().isoformat()
  for p in ctx.get('staff',[]):p.pop('name',None)
  msgs=[dict(role='system',content=instructions),dict(role='user',content='Состояние системы: '+json.dumps(ctx,ensure_ascii=False)+'\nТекущая просьба: '+text)]
- return subscription.ask(msgs,schema,j.get('model'))
+ return subscription.ask(msgs,schema,j.get('model'),j.get('accountKey'))
