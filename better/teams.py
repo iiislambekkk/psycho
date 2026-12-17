@@ -26,6 +26,9 @@ def require(ok, msg='Недостаточно прав для этого дей�
         raise Problem(msg, status)
 
 
+import chats
+import telegram_bot as tg
+
 def init(c):
     c.executescript("""
     CREATE TABLE IF NOT EXISTS workspaces(
@@ -48,6 +51,8 @@ def init(c):
         team TEXT PRIMARY KEY, revision INTEGER, data TEXT);
     CREATE TABLE IF NOT EXISTS failures(id TEXT PRIMARY KEY, n INTEGER, until INTEGER);
     """)
+    tg.init(c)
+    chats.init(c)
 
 
 def uid():
@@ -272,8 +277,10 @@ def save_hours(c,me,data,j):
                     y['start']<end and start<y['end'] for y in cleaned),
                 'Интервалы накладываются друг на друга. Проверьте время.',400)
         cleaned.append(x)
-    if cleaned!=p.get('hours',[]) or mine:
-        p.update(hours=cleaned,hoursConfirmed=mine)
+    verbal=me['owner'] and j.get('confirmedOffline') is True and not c.execute(
+        'SELECT 1 FROM members WHERE team=? AND person=?',(me['team'],p['id'])).fetchone()
+    if cleaned!=p.get('hours',[]) or mine or verbal or 'confirmedOffline' in j:
+        p.update(hours=cleaned,hoursConfirmed=mine or verbal)
     attachment=j.get('attachment','keep')
     if attachment!='keep':
         if attachment is None:
@@ -295,10 +302,14 @@ def public(c, me, row):
     linked = {x[0] for x in c.execute('SELECT person FROM members WHERE team=?',(me['team'],))}
     files=dict(c.execute('SELECT person,name FROM staff_files WHERE team=?',(me['team'],)))
     for p in data['staff']:
+        p.pop('phone',None)
         if (me['owner'] or me['person']==p['id']) and p['id'] in files:
             p['fileName']=files[p['id']]
-        p['linked'] = me['demo'] or p['id'] in linked
+        p['linked'] = (me['demo'] and p['id']<=4) or p['id'] in linked
+    if me['owner']:
+        tg.decorate(c,me['team'],data)
     for t in data['tasks']:
+        t.pop('tgKey',None)
         if not me['owner'] and t['who'] != me['person']:
             for k in ('proposal','message','result','feedback','answers','support','helpReply'):
                 t.pop(k,None)
@@ -546,6 +557,16 @@ def change(c, me, data, j, path):
         audit(data,'Изменение команды',actor+' · '+p['name'])
         return
     require(path=='/team','Нет такого раздела.',404)
+    if op=='replyStatus':
+        require(owner)
+        t=find(data['tasks'],j.get('id'))
+        require(t['who'] and (me['demo'] or t['who'] not in linked or t['who']==person))
+        status=j.get('status')
+        require(status in ('waiting','yes','no','done'),'Проверьте ответ.',400)
+        t.update(replyStatus=status,done=status=='done',stage={'done':'done','yes':'doing'}.get(status,'todo'),
+                 agreement='declined' if status=='no' else 'direct')
+        audit(data,'Ответ по поручению',t['name']+' · '+{'yes':'Согласие','no':'Отказ','waiting':'Ждём ответа','done':'Готово'}[status])
+        return
     if op=='hours':
         return save_hours(c,me,data,j)
     if op=='invite':
@@ -680,8 +701,10 @@ def handle(c, sid, path, j, view):
         return {'ok':True},None
     row=c.execute('SELECT title,rev,data FROM workspaces WHERE id=?',(me['team'],)).fetchone()
     require(row,'Сессия истекла. Войдите снова.',401)
+    if path=='/chat' and j is not None:
+        return chats.api(c,me,json.loads(row[2]),j),None
     if path=='/revision':
-        return {'v':row[1]},None
+        return {'v':row[1],'telegram':tg.status,'unread':chats.unread(c,me['team']) if me['owner'] else 0},None
     if j is None:
         require(path=='/planner','Страница не найдена.',404)
         return public(c,me,row),None
@@ -693,7 +716,10 @@ def handle(c, sid, path, j, view):
             'Команда уже изменила план. Обновите страницу и повторите действие.',409)
     data=json.loads(row[2])
     code=None
-    if path=='/undo':
+    extra={}
+    if path=='/telegram':
+        extra=tg.manage(c,me,data,j)
+    elif path=='/undo':
         require(me['owner'])
         old=c.execute('SELECT data FROM plan_undo WHERE team=? AND revision=?',(me['team'],row[1])).fetchone()
         require(old,'План уже изменился. Отмена недоступна.',409)
@@ -706,9 +732,11 @@ def handle(c, sid, path, j, view):
         code=change(c,me,data,j,path)
     if path!='/planner':
         c.execute('DELETE FROM plan_undo WHERE team=?',(me['team'],))
+    tg.after(c,me,data,path,j)
     raw=encode(data)
     require(len(raw)<5000000,'Слишком много записей в команде.',400)
     c.execute('UPDATE workspaces SET rev=rev+1,data=? WHERE id=?',(raw,me['team']))
     result=public(c,me,(row[0],row[1]+1,raw))
+    result.update(extra)
     if code:result['invite']=code
     return result,None

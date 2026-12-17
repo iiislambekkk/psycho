@@ -158,7 +158,7 @@ function bookTime(){
  <p>${esc(f.group.map(nameOf).join(', '))}</p>${text}${warnings.length?'<label class="acceptRisk"><input type="checkbox" required> Оставить в плане для обсуждения с коллегами</label>':''}${e?'':field('name','Название')+field('place','Место')}`,async v=>{
   const mandatory=D.tasks.filter(t=>t.onsite&&t.event===f.id&&!t.done).map(t=>t.who)
   const obj={...e,...v,id:e?.id||uid(),type:e?.type||'Встреча',date:f.date,time:f.start,duration:f.len,attendees:f.group.filter(id=>!mandatory.includes(id)||e?.attendees?.includes(id))}
-  await persist('events',obj);week=mon(f.date);setFinder(obj.id);agendaId=obj.id
+  await persist('events',obj);week=mon(f.date);setFinder(obj.id);selectedEvent=obj.id;page='events'
  },'Сохранить')
 }
 Object.assign(teamActions,{openFinder,bookTime,tryTime:val=>{
@@ -183,6 +183,7 @@ let editGrid=null
 function editHours(id){
  const p=person(+id),can=leader()||p.id===myId(),mine=myId()===p.id
  const g=editGrid={p,can,rows:structuredClone(p.hours||[]),index:-1,attachment:'keep',file:p.fileName||''}
+ const offline=can&&!mine&&!p.linked
  const fields=`<div class="editTime">
  <div class="blockFields">
  <label>Повтор<select id="hRepeat"><option value="weekly">Еженедельно</option><option value="once">Разово</option></select></label>
@@ -191,9 +192,10 @@ function editHours(id){
  <label>Начало<input type="time" id="hFrom" value="08:00"></label><label>Конец<input type="time" id="hTo" value="08:45"></label>
  <label>Занятость<select id="hKind">${options(Object.entries(kinds),'lesson')}</select></label>
  ${button('putBlock','Добавить','soft')}</div>
+ ${offline?'<label class="acceptRisk"><input type="checkbox" id="verbal" '+(p.hoursConfirmed?'checked':'')+'> Сотрудник подтвердил эти часы лично или в переписке</label>':''}
  <div id="blockErrors" role="alert"></div><div id="blockOps" class="row" hidden>${button('dropBlock','Удалить интервал','red')}${button('clearBlock','Отменить правку','quiet')}</div></div>`
  sheet('График · '+p.name,`<div class="head"><small>${esc(p.role)} · ${esc(p.schedule)}</small>${pill(p.hoursConfirmed?'Подтверждён':'Ждёт подтверждения',p.hoursConfirmed?'green':'amber')}</div>
- <p class="note">Пустое время не считается свободным. ${mine?'Отметьте «Доступен» только там, где готовы взять дополнительную работу.':can?'После правок доступность подтверждает сам сотрудник.':'Зелёные интервалы учитываются после подтверждения сотрудником.'} Тип занятости видит команда.</p>
+ <p class="note">Пустое время не считается свободным. ${mine?'Отметьте «Доступен» только там, где готовы взять дополнительную работу.':offline?'Отметьте доступное время со слов сотрудника.':can?'После правок доступность подтверждает сам сотрудник.':'Зелёные интервалы учитываются после подтверждения сотрудником.'} Тип занятости видит команда.</p>
  ${can?fields:''}<div id="weekGrid"></div>${can?`<details id="importHours"><summary>Прикрепить расписание · PDF, Excel или фото</summary>
  <p class="note">Один файл до 8 МБ. Его видите вы и ${mine?'руководитель':'сотрудник'}. Обработка на этом компьютере. В демо роли переключаются, используйте только примеры.</p>
  <div id="attached" class="row"></div>
@@ -206,7 +208,7 @@ function editHours(id){
   if(g.reading)throw Error('Дождитесь чтения файла.')
   if(g.index!==-1||g.dirty)throw Error('Сначала добавьте интервал или отмените правку.')
   if(g.preview?.length)throw Error('Добавьте выбранные строки или отмените импорт.')
-  await team('hours',p.id,{hours:g.rows,attachment:g.attachment})
+  await team('hours',p.id,{hours:g.rows,attachment:g.attachment,...offline?{confirmedOffline:$('#verbal').checked}:{}})
  }:null,mine?'Подтвердить график':'Сохранить график',true)
  dlg.classList.add('hoursDialog')
  paintWeek()

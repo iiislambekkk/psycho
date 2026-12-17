@@ -1,0 +1,112 @@
+@media screen {
+body {
+ --g:#5142c8; --m:#64667e; --line:#e1e2ee; --ink:#21213e;
+ --space:clamp(18px,2.2vw,34px);
+ background:#f6f6fc; color:var(--ink);
+ font:15px/1.55 "Segoe UI Variable Text","Segoe UI",sans-serif;
+}
+h1,h2,h3,.brand {font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;font-weight:700;line-height:1.2}
+h2 {font-size:22px}
+button {padding:11px 17px;font-weight:600;border-radius:13px}
+button:hover {border-color:#beb8fa;filter:brightness(.98)}
+.primary {background:#5646d9;box-shadow:0 4px 10px #473ac325}
+.primary:hover {background:#4938c5}
+.soft,.demoCta,.ava {background:#eeecff;color:#4b3eb7;border-color:transparent}
+.soft:hover,.demoCta:hover {background:#e4dfff}
+input,select,textarea {border:1px solid #d9daea;border-radius:12px;padding:12px 14px;accent-color:var(--g)}
+:is(input,select,textarea):focus,button:focus-visible {outline:3px solid #7669ef55;outline-offset:2px}
+label {margin-top:18px}
+label>* {margin-top:7px}
+.scene,main section.composer {position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(125deg,#f0edff,#dcdcff);color:var(--ink)}
+.landscape {position:absolute;bottom:0;left:0;width:100%;height:36%;z-index:-1;pointer-events:none}
+.scene:after {display:none}
+.scene {padding:6vh 5vw 0;justify-content:flex-start;gap:clamp(46px,10vh,140px);padding-bottom:32vh}
+.scene .brand,aside .brand {color:var(--ink)}
+.scene .mark,aside .mark {background:#5949dd;box-shadow:0 4px 10px #4333bd26}
+.mark i {background:white}
+.pitch em,.eyebrow {color:var(--g)}
+.pitch h1 {font-size:clamp(44px,5.55vw,94px);line-height:1.06;font-weight:720}
+.pitch>p,.composer p {color:#505070}
+.access {padding:44px 5vw;background:white}
+.loginbox {max-width:432px}
+.authTabs {background:#f2f2fa;padding:5px;margin-bottom:36px}
+.loginbox>p {margin:12px 0 28px}
+.loginbox form button,.demoCta {min-height:52px}
+aside {background:white;color:var(--ink);border-right:1px solid var(--line);padding:32px 18px 20px}
+aside .brand {padding-bottom:28px}
+aside .teamTitle {color:var(--m);border-color:var(--line);margin-bottom:24px;padding:17px 10px;font-weight:600}
+aside button {color:#53556f;margin:3px 0;font-size:15px;gap:14px}
+aside button:hover,aside button.on,aside .soft,aside .quiet {color:var(--g);background:#efedff}
+aside button.on svg,.profile .who small {color:inherit}
+aside .bottom {display:grid;gap:10px}
+#tgStatus {padding:10px;overflow-wrap:anywhere}
+aside .profile {border-color:var(--line);padding-top:20px}
+@media(min-width:851px){
+ aside {width:252px}
+ main {margin-left:252px;padding:38px clamp(26px,4vw,82px) 80px;max-width:1530px}
+}
+.top {margin-bottom:30px}
+.top h1 {font-size:clamp(26px,2.6vw,40px)}
+section,dialog {padding:var(--space);border-radius:22px;box-shadow:0 5px 20px #27205b06}
+main>section {margin:24px 0}
+.stack,.briefGrid,.grid {gap:22px}
+.stack>section {display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.stack .note {margin:0}
+.stack>section>.row:last-child {margin-top:auto;border-top:1px solid var(--line);width:100%;padding-top:18px}
+.who {gap:14px}
+.ava {width:46px;height:46px}
+.blockTitle,section>.head:first-child {margin-bottom:18px}
+.actionRow {padding:21px 0;gap:18px;flex-wrap:wrap}
+.actionRow>div:first-child {flex:1 1 210px}
+.actionRow b {font-size:17px;margin:6px 0}
+.actionRow small {display:block}
+.actionRow button {padding:10px 14px;font-size:14px}
+.actionRow:last-child {padding-bottom:0}
+#searchEvents {width:100%;margin:4px 0 12px;background:#fafaff}
+.notice,.focus,.comment {padding:18px;margin-block:16px}
+main section.composer {padding:clamp(22px,3vw,46px);background:linear-gradient(115deg,#eeebff,#dcdcff)}
+.composer .landscape {inset:0 0 auto auto;width:36%;height:205px;mask-image:linear-gradient(to right,transparent,black 44%),linear-gradient(black 60%,transparent 99%);mask-composite:intersect}
+.composer h2 {margin:10px 0 12px}
+.composer p {max-width:65%;font-size:16px}
+.writeBrief {margin:26px 0 18px;padding:20px;box-shadow:0 8px 32px #28216d10}
+.writeBrief textarea {color:var(--ink);min-height:110px;outline:none}
+.writeBrief:focus-within {box-shadow:0 0 0 3px #9b90ff}
+.writeBrief .head {padding-top:16px;border-color:var(--line)}
+.sampleBrief button {background:#ffffffad;border-color:transparent;color:#4335a9;border-radius:30px;padding:9px 16px}
+.sampleBrief small {color:#535379}
+.timeHero,.timeHero.clash {background:#332d78;padding:var(--space)}
+dialog::backdrop {background:#17163880;backdrop-filter:blur(7px)}
+dialog form>.head:first-child {margin-bottom:22px}
+dialog form>p {margin-block:14px}
+dialog form>p:empty {margin:0}
+dialog:has(.telegramQR) {width:min(570px,96vw);text-align:center}
+.telegramQR {display:block;width:min(100%,420px,50dvh);height:auto;aspect-ratio:1;margin:16px auto;background:white;border:1px solid var(--line);border-radius:16px}
+#tgWait {display:block;color:var(--g);font-weight:600}
+#tgLink {width:100%;margin:16px 0 10px;background:#f6f6fc}
+[data-a=tgCopy] {width:100%}
+@media(max-width:850px){
+ .scene {padding:22px 6vw;gap:8px}
+ .scene .landscape {width:48%;height:100%;left:auto;right:0;mask-image:linear-gradient(to right,transparent,black 35%)}
+ .access {padding:28px 6vw}
+ .authTabs {margin-bottom:24px}
+ .top {gap:16px;margin-bottom:24px}
+ .actionRow>.row {max-width:100%}
+}
+@media(max-width:640px){
+ main {padding:22px 4vw 56px}
+ .composer .landscape {display:none}
+ .composer p {max-width:none;font-size:15px}
+ main section.composer {padding:19px}
+ .writeBrief {padding:14px;margin:18px 0}
+ .writeBrief textarea {font-size:16px}
+ .writeBrief .row,.writeBrief button {width:100%}
+ .sampleBrief {gap:6px}
+ .sampleBrief button {padding:9px 11px}
+ .actionRow button {flex-shrink:1}
+ .actionRow>.row {width:100%}
+ .head.top>.row {flex-wrap:wrap}
+ .top button {padding:10px}
+ .stack,.briefGrid {gap:16px}
+ input,select,textarea {font-size:16px}
+}
+}

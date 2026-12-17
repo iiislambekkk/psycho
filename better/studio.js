@@ -266,7 +266,7 @@ async function runAI(){
  addTurn(text,'mine');waiting=addTurn('Сверяю поручения и нагрузку…','wait')
  let safe=privacy(text)
  const safeRecord=r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,typeof v==='string'&&['role','skills','schedule','name','rule','place','block','skill','type'].includes(k)?privacy(v):v]))
- let context={week:w,staff:D.staff.map(({name,hours,hoursConfirmed,fileName,...p})=>safeRecord(p)),events:D.events.map(({agenda,attendees,...event})=>safeRecord(event)),tasks:D.tasks.map(t=>safeRecord(Object.fromEntries(['id','event','who','name','min','date','skill','rule','stage','autonomy','done'].map(k=>[k,t[k]])))),history:conversation.slice(-8)}
+ let context={week:w,staff:D.staff.map(({name,phone,telegram,hours,hoursConfirmed,fileName,...p})=>safeRecord(p)),events:D.events.map(({agenda,attendees,...event})=>safeRecord(event)),tasks:D.tasks.map(t=>safeRecord(Object.fromEntries(['id','event','who','name','min','date','skill','rule','stage','autonomy','done'].map(k=>[k,t[k]])))),history:conversation.slice(-8)}
  let result=await api('advisor/command',{text:safe,context,model:modelSelect.value,accountKey:a.accountKey})
  if(activeAccount?.accountKey!==a.accountKey)throw Error('Аккаунт изменился. Изменения не применены.')
  usage.hidden=true
@@ -274,7 +274,7 @@ async function runAI(){
  let batch=projectChanges(result)
  if(batch.changes.length){
  await commit(batch.events,batch.tasks,'ИИ · '+batch.changes.length+' изм.',batch.changes.map(x=>x.name).join(', '))
- week=mon(batch.anchor);month=batch.anchor.slice(0,7)+'-01';page=result.tasks.length?'board':'date';filter='';group='stage';render()
+ week=mon(batch.anchor);month=batch.anchor.slice(0,7)+'-01';page='events';filter='';group='stage';render()
  }
  conversation.push({request:safe,response:result.reply,questions:result.questions})
  waiting.remove();ask.value=''

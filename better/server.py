@@ -3,12 +3,12 @@ import json, sqlite3, sys, threading, urllib.request, webbrowser
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import actions, subscription, teams
+import telegram_bot, actions, subscription, teams
 
 root=Path(__file__).resolve().parent
 db=root/'balance.sqlite3'
 url='http://127.0.0.1:8738'
-version={'app':'balance','auth':'teams-v3'}
+version={'app':'balance','auth':'teams-v6'}
 
 
 def connect():
@@ -55,8 +55,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path=='/advisor/version':return self.send(version)
         if self.path in ('/','/advisor'):
             html=(root/'balance.html').read_text(encoding='utf-8-sig')
-            for file in ['studio.css','team.css','studio.js','team.js','meeting.js','meeting.css','hours.js','hours.css']:
-                tag='/*@@'+file+'*/' if file.startswith(('team.','meeting.','hours.')) else '@@'+file
+            for file in ['studio.css','team.css','studio.js','team.js','hours.js','hours.css','chats.js','theme.css']:
+                tag='/*@@'+file+'*/' if file.startswith(('team.','meeting.','hours.','theme.')) else '@@'+file
                 html=html.replace(tag,(root/file).read_text(encoding='utf-8-sig'))
             return self.send(html.encode())
         if self.path not in ('/session','/planner','/revision'):return self.send({},404)
@@ -127,6 +127,7 @@ if __name__=='__main__':
             if not running_balance(url):continue
             if not quiet:webbrowser.open(url)
             sys.exit()
+        telegram_bot.start(connect)
         if not quiet:threading.Timer(.5,lambda:webbrowser.open(url)).start()
         print(url,flush=True);srv.serve_forever()
         break

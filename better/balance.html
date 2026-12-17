@@ -5,8 +5,9 @@
 @media print{aside,button,dialog,.tabs,#toast,.mobile{display:none!important}main{margin:0;padding:0}section,.item,tr{break-inside:avoid}body{background:white}.grid{display:block}*{print-color-adjust:exact}}
 @@studio.css
 /*@@team.css*/
-/*@@meeting.css*/
+
 /*@@hours.css*/
+/*@@theme.css*/
 </style>
 <aside></aside><main></main><dialog><form></form></dialog><div id=toast hidden></div>
 <div id="copilot" hidden>
@@ -57,7 +58,7 @@ function sample(){
 const person=id=>D.staff.find(p=>p.id===id),eventBy=id=>D.events.find(e=>e.id===id),taskBy=id=>D.tasks.find(t=>t.id===id)
 const weekly=(w=week)=>D.tasks.filter(t=>mon(t.date)===w)
 const sum=ts=>ts.reduce((n,t)=>n+t.min,0)
-function load(p,w=week,except=''){return sum(weekly(w).filter(t=>t.who===p.id&&t.id!==except))}
+function load(p,w=week,except=''){return sum(weekly(w).filter(t=>t.agreement!=='declined'&&t.who===p.id&&t.id!==except))}
 function pct(n,c){return c?Math.round(n*100/c)+'%':n?'Нет резерва':'—'}
 const color=(n,c)=>n>c?'red':!c?'neutral':n>=.9*c?'amber':'green'
 const bar=(n,c)=>'<div class="bar"><i class="'+color(n,c)+'" style="width:'+Math.min(100,100*n/(c||1))+'%"></i></div>'
@@ -161,7 +162,7 @@ document.onclick=async e=>{
  if(a==='by'){group=id;render();return}
  if(a==='menu')return $('aside').classList.toggle('show')
  $('aside').classList.remove('show')
- if(a==='nav'){if(id==='hours')finder=null;page=id;scope='all';query='';filter='';month=add(week,3).slice(0,7)+'-01'}
+ if(a==='nav'){if(id==='compose')dispatchId='';if(id==='events')selectedEvent='';if(id==='hours')finder=null;page=id;scope='all';query='';filter='';month=add(week,3).slice(0,7)+'-01'}
  if(['prev','next','now'].includes(a)){let n=a==='next'?1:-1;filter='';if(page==='date'){let day=dt(month);day.setMonth(day.getMonth()+n);month=a==='now'?today.slice(0,7)+'-01':fmt(day);week=mon(month)}else week=a==='now'?mon(today):add(week,n*7)}
  if(a==='staff')return staffForm(person(+id))
  if(a==='event'&&!leader()){page='tasks';filter=id;scope='all';query='';render();return}
@@ -180,8 +181,9 @@ document.onclick=async e=>{
 }
 @@studio.js
 /*@@team.js*/
-/*@@meeting.js*/
+
 /*@@hours.js*/
+@@chats.js
 if(typeof boot==='function')boot()
 else main.innerHTML='<section>Откройте новую версию через start.cmd. <a href="http://127.0.0.1:8738/">Перейти в «Баланс»</a></section>'
 </script></html>
