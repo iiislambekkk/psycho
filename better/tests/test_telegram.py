@@ -168,3 +168,38 @@ class TelegramTests(unittest.TestCase):
         self.assertEqual([x['chat_id'] for x in delivered if '&lt;А&gt;' in x['text']],[44])
         self.assertFalse(any('Личное сообщение' in x['text'] for x in delivered))
 
+
+    def test_independent_decisions(self):
+        self.click('accept')
+        result=self.post(self.owner,op='scenario',id='t',question='Change order?',choice='self',text='My private step')
+        self.assertNotIn('both',result['tasks'][0])
+        self.assertNotIn('My private step',str(self.db.execute('SELECT body FROM tg_queue').fetchall()))
+        self.click('role_approve')
+        self.update('Wait for approval')
+        both=self.call(self.owner)['tasks'][0]['both']
+        self.assertEqual(both['owner']['choice'],'self')
+        self.assertEqual(both['teacher']['choice'],'approve')
+        self.post(self.owner,op='resolve',id='t',choice='self',text='Change order until opening')
+        self.click('accept')
+        self.assertTrue(self.task()['paired'])
+
+    def test_survey_threshold_and_skip(self):
+        import delegation,json
+        team=teams.auth(self.db,self.owner)['team']
+        with self.db:
+            self.db.execute('insert into reflections values(?,?,?)',(team,'e',json.dumps([[0]*4 for _ in range(10)])))
+            for i in range(3):
+                if i:
+                    self.db.execute('insert into tg_people(team,person,chat,uid) values(?,?,?,?)',(team,i+2,33+i,33+i))
+                self.db.execute('insert into invitations values(?,?,?,?,?)',(team,'e',i+2,33+i,'form'+str(i)))
+        for i in range(3):
+            chat=i+33
+            for suffix in ('','12345-1234','12345-1234'):
+                self.seq+=1
+                tg.process(self.db,dict(update_id=self.seq,callback_query={'from':{'id':chat},
+                    'message':{'message_id':4,'chat':{'id':chat,'type':'private'}},'data':'survey:form'+str(i)+'.'+suffix}))
+            stats=self.call(self.owner)['reflections']['e']
+            self.assertEqual(stats['total'],i+1)
+            self.assertIsNone(stats['items'][5])
+            self.assertEqual(stats['items'][0],None if i<2 else [3,0,0,0])
+

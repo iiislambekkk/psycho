@@ -76,15 +76,20 @@ async function boot(){
 }
 async function syncPlan(){
  if(page==='chats')refreshChat()
- if(!D||opening||document.hidden||saving||busy||!$("#tgWait")&&(dlg.open||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))return
+ const reading=dlg.open&&$('dialog [data-current]')?.dataset.current
+ if(!D||opening||document.hidden||saving||busy||!reading&&!$("#tgWait")&&(dlg.open||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))return
  opening=true
  try{
   const {v,telegram,unread}=await api('revision');if(page!=='chats')unreadChats(unread);if($('#tgStatus'))$('#tgStatus').textContent='Telegram · '+telegram
   if(D.v!==v){
    const next=await api('planner')
-   if(next.v>D.v&&(!dlg.open||$('#tgWait'))&&!saving&&!busy){
+   if(next.v>D.v&&(!dlg.open||$('#tgWait')||reading&&$('dialog [data-current]')?.dataset.current===reading)&&!saving&&!busy){
     if($('#tgWait')&&next.staff.some(p=>p.id===+$('#tgWait').dataset.person&&p.telegram))dlg.close()
+    const old=reading&&taskBy(reading)
     setPlan(next);undoState=null;if(page!=='chats')render()
+    if(reading&&dlg.open&&JSON.stringify(old)!==JSON.stringify(taskBy(reading))){
+     if(taskBy(reading))card(reading);else dlg.close()
+    }
    }
   }
  }catch(e){if([401,409].includes(e.status))location.reload()}
@@ -151,7 +156,7 @@ function render(){
  ${button('demo',demo?(D.me.user?'Моя школа':'Выйти из демо'):'Попробовать демо','soft')}
  ${button('profile',who(pupil()),'profile')}</div>`
  $('#scope').textContent=D.title+' · '+nice(week)
- const header=`<div class="head top"><div class="row">${button('menu','☰','mobile')}<h1>${dispatchId&&page==='compose'?'Сообщения':nav[page]}</h1></div>
+ const header=`<div class="head top"><div class="row">${button('menu','☰','mobile')}<h1>${page==='compose'&&(dispatchId||draftPlan?.messages)?'Рассылка':page==='compose'&&draftPlan?'Карта делегирования':nav[page]}</h1></div>
  <div class="row">${demo?button('reset','Демо · начать заново','soft'):''}${canAI()?button('advisor',icon('ai')+' Советник','quiet'):''}</div></div>`
  const views={chats:chatsPage,compose:composeHome,events:eventDesk,people:teamPage,hours:hoursPage,inbox:()=>'<section>'+queueList(queue().filter(x=>['card','editHours','openFinder'].includes(x.act)))+'</section>'}
  main.innerHTML=header+views[page]()
@@ -179,8 +184,11 @@ function eventDesk(){
  return `<div class="head">${button('manage','‹ Все мероприятия','quiet')}${button('dispatch','Сообщения →','primary',e.id)}</div>
  <section><div class="head"><div><h2>${esc(e.name)}</h2><small>${labelDate(e.date)} · ${esc(e.time)} · ${esc(e.place)}</small></div>
  <div class="row">${button('openChat','Беседа','soft','e'+e.id)}${button('openFinder','Проверить время','quiet',e.id)}${button('addDuty','＋ Поручение','soft',e.id)}</div></div>
+ ${e.reserved?'<div class="mandate"><b>Решения завуча</b><p>'+esc(e.reserved)+'</p></div>':''}
  ${tgDispatch(e,tasks)}
+ ${reflection(e,tasks)}
  ${tasks.map(t=>`<div class="actionRow duty"><div><b>${esc(t.name)}</b><small>${esc(nameOf(t.who))} · ${nice(t.date)} · ${t.min} мин</small>
+ ${checkStatus(t)?button('card',esc(checkStatus(t)),'soft',t.id):''}
  ${t.delivery?'<small>Telegram · '+esc(t.delivery)+'</small>':''}
  ${t.agreement==='declined'?'<small>'+esc(t.message||'Отказ без пояснения')+'</small>':''}</div>
  <div class="row">${['Ошибка','Бот заблокирован','Доставка не подтверждена'].includes(t.delivery)?button('tgRetry','Повторить','soft',t.id):''}
@@ -209,7 +217,7 @@ function taskForm(t={}){
  select('onsite','Когда выполняется работа?',[['no','В свободное время до срока'],['yes','Нужно присутствовать на мероприятии']],t.onsite?'yes':'no')+'<div id="taskWindow"></div>'+
  note('outcome','Как поймём, что работа готова?',t.outcome)+select('autonomy','Самостоятельность',Object.entries(levels),t.autonomy||'consult')+
  note('rule','Что решаю сам и когда иду к руководителю',t.rule)+
- note('resource','Ресурсы и поддержка',t.resource)+note('question','Спорный случай для независимой сверки',t.question)+
+ note('resource','Ресурсы и поддержка',t.resource)+cardExtras(t)+note('question','Спорный случай для независимой сверки',t.question)+
  `<p class="note">При изменении условий участник с аккаунтом получит новое предложение. Если у сотрудника нет входа, обсудите поручение лично.</p>`
  sheet(t.id?'Изменить поручение':'Новое поручение',body+(t.id?button('deleteTask','Удалить поручение','red',t.id):''),async v=>{
   let x={stage:'todo',done:false,...t,...v,onsite:v.onsite==='yes',who:+v.who,min:+v.min,estimate:false,id:t.id||uid()}
@@ -241,12 +249,16 @@ function card(id){
  
  
  let check=''
- if(!t.delivery&&!t.done&&t.question&&(own||mine)&&state==='accepted'&&!t.paired){
+ if(t.delivery&&own&&state==='accepted'&&!t.answered&&!t.both){
+  todo.push(button('scenario',t.paired?'Проверить на другом примере':'Сверить полномочия','primary',id))
+  check=summary(t.paired?'Уточнённое правило принято.':'Проверьте на конкретной ситуации, кто принимает решение.')
+ }else if(!t.done&&t.question&&(own||mine)&&state==='accepted'&&!t.paired){
   check=`<div class="focus"><b>Проверка понимания</b><p>${esc(t.question)}</p>`
   if(t.both){
    check+=`<div class="duo">${['owner','teacher'].map(k=>`<div><small>${k==='owner'?'Руководитель':'Исполнитель'}</small><b>${levels[t.both[k].choice]}</b><p>${esc(t.both[k].text)}</p></div>`).join('')}</div>`+
     summary(t.both.owner.choice===t.both.teacher.choice?'Уровень совпал. Сравните первый шаг.':'Разные границы решения. Уточните правило.','amber')
-   if(own)push('resolve','Зафиксировать правило','primary')
+   if(own)push('resolve','Уточнить и отправить правило','primary')
+   if(t.skill==='программа'&&t.both.owner.choice!==t.both.teacher.choice)check+=summary('Уточните, действует ли право менять порядок после рассылки, кто обновляет программу и кто уведомляет команды.')
   }else if(t.answered)check+='<small>Ответ скрыт до ответа коллеги.</small>'
   else{push('answer','Ответить независимо');check+='<small>Оба ответа откроются одновременно только вам двоим.</small>'}
   check+='</div>'
@@ -257,7 +269,7 @@ function card(id){
  sheet(t.name,`<div data-current="${esc(id)}" class="row blockTitle">${pill(stages[stage(t)],tones[stage(t)])}${flagPill(t)}${t.paired?pill('Сверено','green'):''}</div>
  <div class="facts">${badge('Исполнитель',nameOf(t.who))}${badge('Срок',labelDate(t.date))}${badge('Время',t.min+' мин')}${badge('Полномочия',levels[t.autonomy])}</div>
  ${p&&!t.done?scheduleLabel(taskTime(p,t)):''}
- ${[['Ожидаемый результат',t.outcome],['Правило',t.rule],['Поддержка',t.resource],...specific].filter(x=>x[1]).map(([k,v])=>`<p class="fieldText"><small>${esc(k)}</small>${esc(v)}</p>`).join('')}
+ ${[['Ожидаемый результат',t.outcome],['Правило',t.rule],['Поддержка',t.resource],['Контрольная точка',t.checkpoint],['Если завуч недоступен',t.fallback],...specific].filter(x=>x[1]).map(([k,v])=>`<p class="fieldText"><small>${esc(k)}</small>${esc(v)}</p>`).join('')}
  ${proposal?summary('Предлагает '+proposal.min+' мин к '+labelDate(proposal.date)+'. Сумма за неделю '+minutes+' из '+p.capacity+' мин.',minutes>p.capacity?'red':'green'):''}
  ${check}<div class="row blockTitle">${todo.join('')}${own&&p?.telegram?button('openChat','Личный чат','soft','p'+p.id):''}${own?button('editTask','Изменить','quiet',id):''}</div>
  ${t.tgHistory?.length?'<details><summary>История Telegram</summary>'+t.tgHistory.map(line=>'<p>'+esc(line)+'</p>').join('')+'</details>':''}
@@ -273,7 +285,7 @@ async function flow(op,id){
  let fields=''
  if(op==='counter')fields=`<div class="duo">${field('min','Нужно минут',t.min,'number','min=1 max=10080 required')}${field('date','Новый срок',t.date,'date')}</div>`
  if(op==='help')fields=select('kind','Чего не хватает?',[['resource','Ресурса или помощи'],['permission','Разрешения на исключение']],'resource')
- if(['answer','resolve'].includes(op))fields=summary(t.question)+select('choice','Как действует исполнитель?',op==='answer'?[['','Выберите'],...Object.entries(levels)]:Object.entries(levels),op==='answer'?'':t.autonomy)
+ if(['answer','resolve'].includes(op))fields=summary(t.question)+select('choice','Как действует исполнитель?',op==='answer'?[['','Выберите'],...Object.entries(levels)]:Object.entries(levels),op==='answer'?'':t.autonomy)+(op==='resolve'&&t.both?summary('Вы ожидали — '+t.both.owner.text+' · Педагог — '+t.both.teacher.text):'')
  const msg={comment:'Сообщение',counter:'Комментарий',decline:'Причина',support:'Ответ сотруднику',submit:'Результат или ссылка',approve:'Комментарий по желанию',revise:'Что нужно исправить?',help:'Какая помощь нужна?'}
  sheet(titles[op],fields+note('text',msg[op]||'Комментарий',op==='resolve'?t.rule:'',!['decline','approve','counter','resend'].includes(op))+
  '<small>'+(op==='comment'?'Сообщение увидит команда.':'Текст доступен руководителю и исполнителю.')+'</small>',async v=>{
@@ -310,7 +322,7 @@ document.addEventListener('change',async e=>{
 document.addEventListener('input',e=>{
  if(e.target.id==='searchEvents')for(const row of main.querySelectorAll('[data-event-name]'))row.hidden=!row.dataset.eventName.includes(e.target.value.toLowerCase().trim())
 })
-nav.compose='Помощник завуча';icons.compose=icons.ai
+nav.compose='Главная';icons.compose=icons.ai
 
 let brief='',draftPlan=null,dispatchId=''
 const examples=[
@@ -385,12 +397,13 @@ function composeHome(){
  if(dispatchId&&eventBy(dispatchId))return outbox(eventBy(dispatchId),D.tasks.filter(t=>t.event===dispatchId&&!t.done&&(t.tgResume||t.agreement!=='declined'&&t.replyStatus!=='yes'&&!['accepted','review'].includes(t.agreement))),true)
  if(draftPlan?.messages)return outbox(draftPlan.event,draftPlan.tasks,false)
  if(draftPlan)return reviewBrief()
- return `<section class="composer">${landscape}<span class="eyebrow">НОВОЕ МЕРОПРИЯТИЕ</span><h2>Что организуем?</h2>
- <p>Опишите событие своими словами. Проверьте поручения и получите текст для каждого коллеги.</p>
+ return `<section class="composer">${landscape}<span class="eyebrow">НОВОЕ МЕРОПРИЯТИЕ</span><h2>Что нужно поручить команде?</h2>
+ <p>Опишите мероприятие. Вместе определим, кто за что отвечает и какие решения вы оставляете за собой.</p>
  <div class="writeBrief"><textarea id="brief" maxlength="1800" aria-label="Описание мероприятия" placeholder="${examples[0]}">${esc(brief)}</textarea>
- <div class="head"><small>${D.staff.length} в команде · ${D.staff.filter(p=>p.hoursConfirmed).length} с графиком</small><div class="row">${canAI()?button('draftAI','С помощью GPT','quiet'):''}${button('draftLocal','Распределить поручения →','primary')}</div></div></div>
+ <div class="head"><small>${D.staff.length} в команде · ${D.staff.filter(p=>p.hoursConfirmed).length} с графиком</small><div class="row">${canAI()?button('draftAI','С помощью GPT','quiet'):''}${button('draftLocal','Подготовить делегирование →','primary')}</div></div></div>
  <div class="row sampleBrief">${['Выставка','Собрание','Выезд'].map((n,i)=>button('briefExample',n,'',i)).join('')}<small>Локально · без расхода лимита</small></div></section>
  ${D.staff.length===1?summary('В команде пока только вы. Добавьте сотрудников с навыками и лимитами. Аккаунты им не нужны.','amber')+button('staff','Добавить сотрудника','soft'):''}
+ ${attention()}
  <section><div class="head"><h2>Последние планы</h2>${button('manage','Все мероприятия →','quiet')}</div>${eventList(D.events.filter(e=>D.tasks.some(t=>t.event===e.id)).slice(-3).reverse())}</section>`
 }
 function reviewBrief(){
@@ -400,12 +413,13 @@ function reviewBrief(){
  const actual=metrics(rows),suggested=metrics(rankPlan({...plan,tasks:structuredClone(tasks)},true).rows)
  return `<div class="head briefHead">${button('backBrief','‹ Описание','quiet')}${button('showMessages','Сообщения →','primary')}</div>
  <section class="briefEvent"><div class="head"><h2>${esc(e.name)}</h2>${button('changeBrief','Изменить','quiet')}</div>
- <p>${labelDate(e.date)} · ${esc(e.time)} · ${esc(e.place)}</p><small>${esc(plan.hint)}</small></section>
+ <p>${labelDate(e.date)} · ${esc(e.time)} · ${esc(e.place)}</p><small>${esc(plan.hint)}</small>
+ <div class="mandate"><b>Решения завуча</b><p>${esc(e.reserved)}. Перераспределение нагрузки обсудите с исполнителями.</p></div></section>
  <div class="briefGrid"><section><div class="head"><h2>Поручения · ${tasks.length}</h2>${button('briefJob','＋ Добавить','soft')}</div>
  ${rows.map(({t,c},i)=>`<div class="jobLine"><div class="head"><b>${esc(t.name)}</b>${button('briefJob',nice(t.date)+' · '+t.min+' мин ✎','quiet',t.id)}</div>
  <select aria-label="Исполнитель ${i+1}" data-allocate="${i}">${options([[0,'Оставить без исполнителя'],...personOptions()],t.who)}</select>
  ${c?`<div class="row">${pill(c.fit?'Навык · '+t.skill:'Уточните навык · '+t.skill,c.fit?'green':'amber')}${scheduleLabel(c.timing)}${pill(c.after+' / '+c.p.capacity+' мин',color(c.after,c.p.capacity))}</div>`:'<small>Нет подходящего назначения. Проверьте время и лимиты.</small>'}
- <p>${esc(t.rule)}</p></div>`).join('')}</section>
+ ${assignmentReason(t,c)}${authoritySummary(t)}${button('briefJob','Изменить карту','quiet',t.id)}</div>`).join('')}</section>
  <section><div class="head"><h2>Нагрузка</h2>${button('replan','Пересчитать','soft')}</div><small>С учётом черновика по неделям срока. Снимите отметку, если коллега отказался.</small>
  ${D.staff.map(p=>`<div class="jobLine"><label class="acceptRisk"><input type="checkbox" data-include="${p.id}" ${plan.exclude.has(p.id)?'':'checked'}>${esc(p.name)}</label>
  ${[...new Set(tasks.map(t=>mon(t.date)))].sort().map(w=>{const a=load(p,w),b=totals.get(w+'/'+p.id)??a;return `<div class="head"><small>с ${nice(w)}</small><b>${a} → ${b} / ${p.capacity} мин</b></div>${bar(b,p.capacity)}`}).join('')}</div>`).join('')}
@@ -431,6 +445,16 @@ function outbox(e,tasks,saved){
  }).join('')||empty('Пока нет поручений для коллег.')}</section>`
 }
 function beginBrief(result){
+ result.event.reserved ||= /выстав/i.test(result.event.name)?'Приём дополнительных заявок, смена кабинета и продление показа':'Перенос мероприятия, дополнительные расходы и изменение состава команды'
+ for(const t of result.tasks){
+  t.question ||= situation(t)
+  t.checkpoint ||= t.skill==='программа'?'До рассылки покажите черновик с длительностью выступлений.':'Перед завершением сообщите, что готово и где нужна помощь.'
+  t.fallback ||= 'Сохраните действующий план. Передайте срочный вопрос дежурному заместителю.'
+  if(t.skill==='программа'&&/выстав/i.test(result.event.name)){
+   t.outcome='Единая программа с очередностью команд, временем выступлений и ссылкой на актуальную версию.'
+   t.rule='Порядок выступлений определяете вы. Увеличение общей длительности согласуйте с завучем.'
+  }
+ }
  draftPlan={...result,exclude:new Set(),v:D.v}
  rankPlan(draftPlan,true);render();window.scrollTo(0,0)
 }
@@ -445,7 +469,7 @@ async function generateBrief(useAI){
  busy=true
  try{
   toast('Составляю поручения…')
-  const r=await api('advisor/command',{text:privacy(brief)+'\nСоздай одно новое мероприятие и 4–8 задач подготовки. who=0 у всех, назначу локально. Выбирай навыки из списка: '+D.staff.map(p=>p.skills).join(', '),context:{week:mon(today),staff:[],tasks:[],events:[]},model:modelSelect.value,accountKey:activeAccount.accountKey})
+  const r=await api('advisor/command',{text:privacy(brief)+'\nСоздай одно новое мероприятие и 4–8 задач подготовки. who=0 у всех, назначу локально. Для каждого поручения укажи в rule конкретное право исполнителя и ситуацию, требующую согласования. Оставь решения о бюджете и безопасности руководителю. Выбирай навыки из списка: '+D.staff.map(p=>p.skills).join(', '),context:{week:mon(today),staff:[],tasks:[],events:[]},model:modelSelect.value,accountKey:activeAccount.accountKey})
   if(r.events.length!==1||!r.tasks.length)return toast(r.reply||'Уточните описание и дату.')
   const batch=projectChanges(r),event=batch.events[D.events.length],tasks=batch.tasks.slice(D.tasks.length)
   if(!event||!tasks.length||tasks.some(t=>t.event!==event.id))throw Error('Уточните одно событие и срок.')
@@ -457,7 +481,7 @@ function recalcBrief(){
 }
 function briefJob(id){
  const plan=draftPlan,t=plan.tasks.find(t=>t.id===id)||{id:uid(),event:plan.event.id,date:plan.event.date,min:20,stage:'todo',who:0,autonomy:'self',estimate:true}
- sheet('Поручение',field('name','Результат',t.name)+field('skill','Навык',t.skill)+field('date','Срок',t.date,'date')+field('min','Минут',t.min,'number','required min=1 max=1440')+select('autonomy','Полномочия',Object.entries(levels),t.autonomy)+note('outcome','Ожидаемый результат',t.outcome)+note('resource','Доступные ресурсы',t.resource)+note('rule','Что можно решить самостоятельно и что согласовать?',t.rule,true)+(id?button('removeJob','Убрать из плана','quiet',id):''),v=>{
+ sheet('Карта делегирования',field('name','Поручение',t.name)+field('skill','Навык',t.skill)+field('date','Срок',t.date,'date')+field('min','Минут',t.min,'number','required min=1 max=1440')+select('autonomy','Полномочия',Object.entries(levels),t.autonomy)+note('outcome','Ожидаемый результат',t.outcome)+note('resource','Доступные ресурсы',t.resource)+note('rule','Что можно решить самостоятельно и что согласовать?',t.rule,true)+cardExtras(t)+note('question','Ситуация для сверки',t.question)+(id?button('removeJob','Убрать из плана','quiet',id):''),v=>{
   Object.assign(t,v,{min:+v.min})
   if(!id){plan.tasks.push(t);t.who=rankPlan({...plan,tasks:structuredClone(plan.tasks)},true).rows.at(-1).t.who}
  })
@@ -468,7 +492,7 @@ Object.assign(teamActions,{
  removeJob:id=>{draftPlan.tasks=draftPlan.tasks.filter(t=>t.id!==id);dlg.close();render()},
  changeBrief:()=>{
   const e=draftPlan.event
-  sheet('Мероприятие',field('name','Название',e.name)+field('date','Дата',e.date,'date')+field('time','Начало',e.time,'time')+field('place','Место',e.place),v=>{
+  sheet('Мероприятие',field('name','Название',e.name)+field('date','Дата',e.date,'date')+field('time','Начало',e.time,'time')+field('place','Место',e.place)+field('reserved','Какие решения остаются за завучем',e.reserved,'text','maxlength=300 required'),v=>{
    const diff=Math.round((dt(v.date)-dt(e.date))/86400000)
    for(const t of draftPlan.tasks)t.date=add(t.date,diff)
    Object.assign(e,v);recalcBrief()

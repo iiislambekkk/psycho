@@ -64,11 +64,13 @@ async function refreshChat(){
   if(side.dataset.list!==list){side.innerHTML=list;side.dataset.list=list;filterChats()}
   if(!room){
    $('#chatHead').innerHTML='<b>Подключите сотрудников в Telegram</b><p>Здесь появятся личные чаты и беседы мероприятий.</p>'+button('nav','Открыть команду','soft','people')
-   $('#chatCompose').hidden=true;$('#chatLog').innerHTML='';return
+   if(!shared&&canAI()&&data.lines.some(m=>m.author))$('#chatHead').insertAdjacentHTML('beforeend',button('coachReply','Помочь с ответом','quiet'))
+  $('#chatCompose').hidden=true;$('#chatLog').innerHTML='';return
   }
   const shared=room.id[0]==='e',input=$('#chatText'),log=$('#chatLog')
   const audience=room.members.map(nameOf).join(', ')
   $('#chatHead').innerHTML='<b>'+esc(room.title)+'</b><small>'+esc(!audience?'Нет подключённых получателей':shared?'Увидят все · '+audience:'Лично · '+(person(+room.id.slice(1))?.telegram||audience))+'</small>'
+  if(!shared&&canAI()&&data.lines.some(m=>m.author))$('#chatHead').insertAdjacentHTML('beforeend',button('coachReply','Помочь с ответом','quiet'))
   $('#chatCompose').hidden=!audience||!!chatBefore
   input.placeholder=shared?'Сообщение всем участникам…':'Личное сообщение…'
   input.dataset.members=JSON.stringify(room.members)

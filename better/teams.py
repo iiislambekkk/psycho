@@ -26,7 +26,7 @@ def require(ok, msg='Недостаточно прав для этого дей�
         raise Problem(msg, status)
 
 
-import chats
+import chats, delegation
 import telegram_bot as tg
 
 def init(c):
@@ -53,6 +53,7 @@ def init(c):
     """)
     tg.init(c)
     chats.init(c)
+    delegation.init(c)
 
 
 def uid():
@@ -307,6 +308,7 @@ def public(c, me, row):
             p['fileName']=files[p['id']]
         p['linked'] = (me['demo'] and p['id']<=4) or p['id'] in linked
     if me['owner']:
+        delegation.decorate(c,me["team"],data)
         tg.decorate(c,me['team'],data)
     for t in data['tasks']:
         t.pop('tgKey',None)
@@ -346,7 +348,7 @@ def validate_plan(data, j, demo, linked):
         require(len(set(ids))==len(ids) and all(re.fullmatch(r'[\w-]+',s) for s in ids),'Проверьте идентификаторы.',400)
     agendas={e['id']:e for e in data['events'] if 'agenda' in e}
     data['events']=[dict(id=e['id'],name=string(e,'name'),date=date(e.get('date')),
-                     **{k:string(e,k,300,True) for k in ('time','type','place')}) for e in events]
+                     **{k:string(e,k,300,True) for k in ('time','type','place','reserved')}) for e in events]
     for event,raw in zip(data['events'],events):
         group=raw.get('attendees',[])
         require(isinstance(group,list) and all(type(i) is int and i in people for i in group),'Проверьте участников события.',400)
@@ -367,12 +369,12 @@ def validate_plan(data, j, demo, linked):
         find(events,item.get('event'))
         t=dict(id=item['id'],name=string(item,'name'),event=item['event'],who=who,
                date=date(item.get('date')),min=number(item.get('min')),estimate=bool(item.get('estimate')),
-               **{k:string(item,k,800,True) for k in ('skill','rule','block','outcome','resource','question')})
+               **{k:string(item,k,800,True) for k in ('skill','rule','block','outcome','resource','checkpoint','fallback','question')})
         t['onsite']=item.get('onsite') is True
         for key,valid in [('stage',['todo','doing','help','done']),('autonomy',['self','consult','approve'])]:
             t[key]=item.get(key) or valid[0]
             require(t[key] in valid,'Неизвестный статус или тип полномочий.',400)
-        changed=any(old.get(k,'')!=t[k] for k in ('name','min','who','date','event','rule','autonomy','skill','outcome','resource','question'))
+        changed=any(old.get(k,'')!=t[k] for k in ('name','min','who','date','event','rule','autonomy','skill','outcome','resource','checkpoint','fallback','question'))
         changed=changed or old.get('onsite',False)!=t['onsite']
         if not changed:
             t={**old,**t}
@@ -420,6 +422,7 @@ def task_action(data, me, j, actor):
             raise Problem('Ответы разошлись. Дополните правило конкретным условием.')
         t.update(rule=msg,autonomy=j['choice'],paired=False,agreement='pending',stage='todo')
         t.pop('answers')
+        t['checkRound']=t.get('checkRound',0)+1
         t['confirmRule']=True
         return 'Правило передано на подтверждение'
     if op in ('accept','decline','counter'):
@@ -557,6 +560,16 @@ def change(c, me, data, j, path):
         audit(data,'Изменение команды',actor+' · '+p['name'])
         return
     require(path=='/team','Нет такого раздела.',404)
+    if op=='reflect':
+        require(owner)
+        delegation.invite(c,team,data,j['id'])
+        return
+    if op=='scenario':
+        require(owner)
+        t=find(data['tasks'],j['id'])
+        require(t.get('tgKey') and t['agreement']=='accepted' and not t.get('answers'))
+        t.update(question=string(j,'question',800),paired=False)
+        j['op']=op='answer'
     if op=='replyStatus':
         require(owner)
         t=find(data['tasks'],j.get('id'))

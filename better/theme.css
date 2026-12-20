@@ -110,3 +110,11 @@ dialog:has(.telegramQR) {width:min(570px,96vw);text-align:center}
  input,select,textarea {font-size:16px}
 }
 }
+
+.authority{margin:12px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#fafaff;overflow-wrap:anywhere}
+.authority summary{cursor:pointer;color:#4a3fbb;font-weight:600}
+.authority small,.decisions small{display:block;margin:5px 0}
+.mandate{border-left:3px solid #867bea;padding:4px 16px;margin:20px 0 4px}
+.mandate p{margin:6px 0!important}
+.decisions .actionRow{flex-wrap:wrap}
+#chatHead button{padding:4px 0;color:#5042c7}

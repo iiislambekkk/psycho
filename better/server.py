@@ -8,7 +8,7 @@ import telegram_bot, actions, subscription, teams
 root=Path(__file__).resolve().parent
 db=root/'balance.sqlite3'
 url='http://127.0.0.1:8738'
-version={'app':'balance','auth':'teams-v6'}
+version={'app':'balance','auth':'teams-v7'}
 
 
 def connect():
@@ -55,7 +55,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path=='/advisor/version':return self.send(version)
         if self.path in ('/','/advisor'):
             html=(root/'balance.html').read_text(encoding='utf-8-sig')
-            for file in ['studio.css','team.css','studio.js','team.js','hours.js','hours.css','chats.js','theme.css']:
+            for file in ['studio.css','team.css','studio.js','team.js','hours.js','hours.css','chats.js','delegation.js','theme.css']:
                 tag='/*@@'+file+'*/' if file.startswith(('team.','meeting.','hours.','theme.')) else '@@'+file
                 html=html.replace(tag,(root/file).read_text(encoding='utf-8-sig'))
             return self.send(html.encode())

@@ -3,6 +3,7 @@ import json, os, secrets, sys, time, threading, urllib.request, urllib.error
 from contextlib import closing
 from pathlib import Path
 import teams as app
+import delegation
 import chats, html, datetime, re
 
 root = Path(__file__).resolve().parent
@@ -89,6 +90,12 @@ def offer(c, team, data, t, chat, note='', rotate=True):
     if t['autonomy'] in ('consult','approve') and t.get('rule'):
         parts.append('\n'+('Решение согласуйте с завучем.' if t['autonomy']=='approve' else 'Обсудите решение с завучем.'))
     parts.append('\n'+esc(rule))
+    if e.get('reserved'):
+        parts.append('<b>За завучем</b>  '+esc(e['reserved']))
+    if t.get('checkpoint'):
+        parts.append('\n<b>Сверим ход работы</b>  '+esc(t['checkpoint']))
+    if t.get('fallback'):
+        parts.append('<b>Если нет ответа</b>  '+esc(t['fallback']))
     if t.get('resource'):
         parts.append('<b>В помощь</b>  '+esc(t['resource']))
     if t['agreement']=='pending':
@@ -103,8 +110,18 @@ def offer(c, team, data, t, chat, note='', rotate=True):
     buttons=[] if t['stage']=='help' else actions.get(t['agreement'],[])
     buttons=[(label,op+':'+ref) for label,op in buttons]
     buttons.append(('Лично завучу','talk:'+chats.ref(c,team,'p'+str(t['who']))))
+    if t.get('answers',{}).keys()=={'owner'} and t['agreement']=='accepted':
+        buttons.extend((name,'role_'+value+':'+ref) for value,name in delegation.CHOICES.items())
+        text+='\n\n<b>Как поступите?</b> '+esc(t['question'])
     if t['agreement']!='declined':
         buttons.append(('Общий чат','talk:'+chats.ref(c,team,'e'+t['event'])))
+    if len(html.unescape(text))>4000:
+        head,tail=text.rsplit('\n',1)
+        while len(html.unescape(head))>3400:
+            head,line=head.rsplit('\n',1)
+            tail=line+'\n'+tail
+        queue(c,team,chat,head,ref=ref,rich=True)
+        text=tail
     if len(html.unescape(text))>4000 and note:
         queue(c,team,chat,'<b>'+esc(note)+'</b>',ref=ref,rich=True)
         text='\n'.join(parts)
@@ -203,6 +220,12 @@ def after(c,me,data,path,j):
                 t['tgResume']=True
     if path!='/team' or not me['owner']:
         return
+    if j.get('op')=='answer':
+        t=app.find(data['tasks'],j['id'])
+        addr=binding(c,team,t['who'])
+        if t.get('tgKey') and addr:
+            delegation.ask(c,team,t,addr[0])
+        return
     labels=dict(agree='Условия согласованы. Подтвердите поручение',resend='Повторное предложение',
                 support='Ответ завуча',approve='Результат принят',revise='Нужна доработка',
                 reject='Результат отклонён',resolve='Уточнены полномочия',comment='Комментарий завуча')
@@ -284,12 +307,17 @@ def incoming(c,u):
         ref,op=dialog
         if op.startswith('chat:'):
             return chats.incoming(c,uid,chat,op,ref,text,say,clear)
+    if op=='survey' and cb:
+        ref,_,text=ref.partition('.')
+        return delegation.survey(c,uid,chat,ref,text,cb,say,clear)
     match=next((x for x in assignments(c,uid,chat) if x[2]['tgKey']==ref),None)
     if not match:
         if not cb:
             clear()
         return say('Поручение изменилось. Откройте /tasks, чтобы увидеть актуальные условия.')
     team,data,t,title=match
+    if op.startswith('role_'):
+        return delegation.answer(c,uid,chat,team,data,t,op,text,cb,say,clear)
     if cb:
         allowed={'pending':('accept','decline','counter'),'accepted':('delay','help','submit')}
         if t['stage']=='help' or op not in allowed.get(t['agreement'],()):
@@ -436,6 +464,11 @@ def deliver(c):
         if not row:
             return False
         i,team,chat,ref,body,state=row
+        if ref.startswith('survey:'):
+            if not c.execute('SELECT 1 FROM invitations WHERE team=? AND chat=? AND code=?',(team,chat,ref[7:])).fetchone():
+                c.execute('DELETE FROM tg_queue WHERE id=?',(i,))
+                return True
+            ref=''
         is_chat=ref.startswith('m:')
         if is_chat and not chats.allowed(c,team,chat,ref):
             chats.receipt(c,ref,'Получатель отключён')
@@ -448,7 +481,8 @@ def deliver(c):
     result={}
     if state=='new':
         try:
-            result=call('sendMessage',**json.loads(body))
+            payload=json.loads(body)
+            result=call('editMessageText' if 'message_id' in payload else 'sendMessage',**payload)
         except Exception:
             pass
     with c:
