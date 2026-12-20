@@ -1,23 +1,28 @@
 import {exact,clock,fixed} from './timetable.js'
 import {effort} from './plan.js'
 // A single drawing powers the on-screen proof, downloadable poster and print view.
-let campus
-const loadImage=()=>{
-  if(!campus){campus=new Image();campus.src='campus.png'}
-  return campus.decode()
+const artwork={}
+const loadImage=theme=>{
+  if(!artwork[theme]){
+    const img=new Image()
+    img.src=theme==='winter'?'winter.png':'campus.png'
+    artwork[theme]=img
+  }
+  return artwork[theme].decode()
 }
 const W=1080, teal='#07594f',ink='#123c38',muted='#5c706b',line='#dde5db'
 const accents={done:'#127b61',active:'#31669a',offer:'#955820',ready:'#72529b',draft:'#536360',help:'#b04926'}
 export function prepare(s,week,opts,statuses,fmt,period){
-  const team=opts.audience==='team', manager=opts.audience==='lead'
+  const unit=opts.audience.startsWith('unit:')?opts.audience.slice(5):''
+  const team=!!unit||opts.audience==='team', manager=opts.audience==='lead'
   const personal=!team&&!manager
   const person=id=>s.people.find(x=>x.id===id)?.name
-  const rows=week.filter(t=>(!opts.event||opts.event===t.event)&&(!personal||t.owner===opts.audience)
+  const rows=week.filter(t=>(!unit||s.people.some(p=>p.id===t.owner&&p.unit===unit))&&(!opts.event||opts.event===t.event)&&(!personal||t.owner===opts.audience)
     &&(!opts.agreed||['active','done','ready','help'].includes(t.status)&&t.beforeHelp!=='offer')
-    &&(!opts.open||t.status!=='done')).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
+    &&(!opts.open||t.status!=='done')).sort((a,b)=>a.date.localeCompare(b.date)||(fixed(a)?exact(a).start:exact(a).end)-(fixed(b)?exact(b).start:exact(b).end))
   const unique=new Set(rows.map(t=>t.event))
   const title=opts.event||(unique.size===1?rows[0].event:'План недели')
-  const audience=manager?'Для руководителя':personal?person(opts.audience):'Для коллектива'
+  const audience=manager?'Для руководителя':personal?person(opts.audience):unit||'Для коллектива'
   const groups=[]
   for(const t of rows){
     if(groups.at(-1)?.date!==t.date)groups.push({date:t.date,label:fmt(t.date,{weekday:'long',day:'numeric',month:'long'}),items:[]})
@@ -39,10 +44,11 @@ export function prepare(s,week,opts,statuses,fmt,period){
 }
 
 export async function drawReport(report,theme){
-  await Promise.all([document.fonts.ready,loadImage(),document.fonts.load('600 26px Onest','План недели')])
+  await Promise.all([document.fonts.ready,loadImage(theme),document.fonts.load('600 26px Onest','План недели')])
   const pages=[]
-  const dark=theme==='evening',paper=theme==='plain',base=dark?'#113d3b':paper?'#ffffff':'#fffdf7'
-  const primary=dark?'#f9f4df':ink,secondary=dark?'#c0dbce':muted,accent=dark?'#ffca70':teal
+  const winter=theme==='winter',headerInk=winter?'#FFF8E9':undefined
+  const dark=theme==='evening',paper=theme==='plain',base=dark?'#113d3b':paper?'#ffffff':winter?'#f8fbfe':'#fffdf7'
+  const primary=winter?'#163549':dark?'#f9f4df':ink,secondary=dark?'#c0dbce':muted,accent=winter?'#9b4029':dark?'#ffca70':teal
   let c,ctx,y
   const font=(size,weight=450)=>ctx.font=weight+' '+size+'px Onest, Arial'
   function write(str,x,top,size=26,weight=450,color=primary,max=960){
@@ -76,22 +82,26 @@ export async function drawReport(report,theme){
     c.width=W;c.height=2300;ctx=c.getContext('2d')
     rect(0,0,W,c.height,0,base)
     if(!paper){
-      ctx.drawImage(campus,0,0,W,360)
+      ctx.drawImage(artwork[theme],0,0,W,360)
       const fade=ctx.createLinearGradient(0,0,760,0)
-      fade.addColorStop(0,dark?'#113d3b':'#e2f1df')
-      fade.addColorStop(.55,dark?'#113d3bf5':'#e2f1dfed')
-      fade.addColorStop(1,dark?'#113d3b00':'#e2f1df00')
+      fade.addColorStop(0,winter?'#03273355':dark?'#113d3b':'#e2f1df')
+      fade.addColorStop(.55,winter?'#03273399':dark?'#113d3bf5':'#e2f1dfed')
+      fade.addColorStop(1,winter?'#03273300':dark?'#113d3b00':'#e2f1df00')
       rect(0,0,W,360,0,fade)
     }
-    write(report.org,52,40,25,650,accent,530)
-    write(report.period,52,105,28,500,primary,560)
+    write(report.org,52,40,25,650,winter?'#ffcf77':accent,530)
+    write(report.period,52,105,28,500,headerInk||primary,560)
     const lines=wrap(report.title,550,53,680)
-    if(lines.length<=2)lines.forEach((l,i)=>write(l,50,156+i*63,53,680,primary,570))
+    if(lines.length<=2)lines.forEach((l,i)=>write(l,50,156+i*63,53,680,headerInk||primary,570))
     else {
       const compact=wrap(report.title,560,34,650)
-      compact.slice(0,3).forEach((l,i)=>write(i===2&&compact.length>3?l+'…':l,50,146+i*41,34,650,primary,570))
+      compact.slice(0,3).forEach((l,i)=>write(i===2&&compact.length>3?l+'…':l,50,146+i*41,34,650,headerInk||primary,570))
     }
-    write(report.audience,52,295,25,500,primary,535)
+    write(report.audience,52,295,25,500,headerInk||primary,535)
+    if(winter){
+      rect(0,360,W,5,0,'#e7b666')
+      rect(0,365,W,128,0,'#fff6e5')
+    }
     y=390
     report.facts.forEach(([label,n],i)=>{
       const x=54+i*249

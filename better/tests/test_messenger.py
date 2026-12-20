@@ -53,6 +53,32 @@ class TelegramTests(unittest.TestCase):
             m.incoming(self.db,q,m.load(self.db)[1])
         return m.load(self.db)[1]['tasks'][0]
 
+    def test_voluntary_interest(self):
+        self.state.update(surveys=[dict(id="abc",event="Тур",week="2026-12-21",answers={},open=True)])
+        self.state["tasks"][0].update(event="Тур",date="2026-12-23")
+        msg=dict(message={"from":{"id":10},"chat":dict(id=10,type="private"),"text":"/start project_abc"})
+        self.assertNotIn("reply_markup",m.incoming(self.db,msg,self.state))
+        self.action('confirm')
+        with self.db:
+            m.commit(self.db,self.state)
+        result=m.incoming(self.db,msg,self.state)
+        self.code=result["reply_markup"]["inline_keyboard"][0][0]["callback_data"].split(":")[0]
+        def answers():
+            return m.load(self.db)[1]["surveys"][0]["answers"]
+        self.respond("yes",chat=99)
+        self.assertEqual(answers(),{})
+        self.assertEqual(self.respond("yes")["status"],"draft")
+        self.assertEqual(answers(),{"p":"yes"})
+        self.respond("no")
+        self.assertEqual(answers(),{"p":"no"})
+        self.respond("clear")
+        self.assertEqual(answers(),{})
+        with self.db:
+            self.state['surveys'][0]['open']=False
+            m.commit(self.db,self.state)
+        self.respond("yes")
+        self.assertEqual(answers(),{})
+
     def test_requires_approval(self):
         with patch.object(m,'api') as api,self.assertRaises(ValueError):
             self.action('send',task='t',message='План')

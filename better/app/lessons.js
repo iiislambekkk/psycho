@@ -114,7 +114,7 @@ export function parseSheets(sheets,bells=defaultBells){
           !pair?.[0]||!pair[1]||pair[0]>=pair[1]||pair[1]>'23:59'?'Проверьте время или номер урока':
           label.includes('#ERROR!')?'Ошибка в ячейке Excel':''
         if(bad){errors.push(ref+' · '+bad+(teacher?' · '+teacher:''));return}
-        lessons.push({teacher,date,from:pair[0],to:pair[1],label:label.slice(0,160),ref})
+        lessons.push({teacher,subject:mode==='list'?get('subject'):'',date,from:pair[0],to:pair[1],label:label.slice(0,160),ref})
         if(lessons.length>15000)throw Error('Больше 15 000 занятий. Выберите меньше листов.')
       }
       if(mode==='list'){
@@ -167,7 +167,7 @@ export function matchTeachers(lessons,people){
 }
 
 // The preview owns a separate state. A teacher is imported atomically across sheets.
-export function project(s,groups,mode,w,cap=90,extend=false){
+export function project(s,groups,mode,w,cap=90,extend=false,bySubject=false){
   const next=structuredClone(s),targets=new Map(),results=new Map()
   const stats={added:0,created:0,updated:0,removed:0,duplicates:0,skipped:0,unresolved:0,conflicts:0,exceptions:0}
   const rows=weekTasks(s,w),now=today()
@@ -182,6 +182,12 @@ export function project(s,groups,mode,w,cap=90,extend=false){
     const isNew=group[0].choice==='new'
     const person=isNew?{id,name:group[0].name,role:'Учитель',skills:[],cap}:next.people.find(p=>p.id===id)
     if(!person)throw Error('Состав коллектива изменился. Откройте файл повторно.')
+    if(isNew&&bySubject){
+      const count=new Map()
+      for(const x of group[0].lessons)if(x.subject)count.set(x.subject,(count.get(x.subject)||0)+1)
+      const rank=[...count].sort((a,b)=>b[1]-a[1])
+      if(rank.length&&rank[0][1]!==rank[1]?.[1])person.unit=rank[0][0].slice(0,65)
+    }
     const schedule=structuredClone(person.schedule??{days:{},dates:{},buffer:0})
     const p={...person,schedule},report={added:0,removed:0,duplicates:0,notes:[],issues:[],exceptions:0}
     for(const g of group)results.set(g.key,report)
@@ -237,4 +243,3 @@ export function project(s,groups,mode,w,cap=90,extend=false){
   }
   return {next,results,stats}
 }
-

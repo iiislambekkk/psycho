@@ -6,7 +6,7 @@ const summary=(n,label)=>`<div><b>${n}</b><small>${label}</small></div>`
 
 export function openImport({s,w,token,modal,popup,save,toast,e,ico,icons,period}){
   let sheets=[],filename='',parsed,groups=[],mode='add',cap=90,approved=false,query='',filter='',bells=structuredClone(defaultBells)
-  let channel,extend=false
+  let channel,extend=false,bySubject=false
   const $=sel=>modal.querySelector(sel)
   const options=(items,current)=>items.map(([k,label])=>`<option value="${e(k)}" ${String(k)===String(current)?'selected':''}>${e(label)}</option>`).join('')
   const act=(key,label,icon='',cls='',i='')=>`<button type="button" data-import="${key}" data-i="${i}" class="${cls}">${ico(icon)}${label}</button>`
@@ -91,6 +91,7 @@ export function openImport({s,w,token,modal,popup,save,toast,e,ico,icons,period}
     <div class="importSettings"><label>Как обновить расписание<select id="method">${options([['add','Добавить без удаления'],['refresh','Заменить уроки из Excel'],['replace','Заменить все уроки']],mode)}</select></label>
     <label>Лимит новых коллег, мин в неделю<input type="number" id="newLimit" value="${cap}" min="0" max="10080" required></label></div>
     <small id="ruleText"></small>
+    ${parsed.lessons.some(x=>x.subject)?`<label class="allowShift"><input type="checkbox" id="bySubject" ${bySubject?'checked':''}> Объединить новых педагогов по основному предмету. При равном числе уроков оставить без команды.</label>`:''}
     <label class="allowShift"><input type="checkbox" id="extend" ${extend?'checked':''}> Разрешить изменение заданных рабочих часов под уроки, включая выходные</label>
     ${groups.some(g=>!g.choice&&!g.candidates.length)?act('newMissing','Создать профили без совпадений','user-plus','plain'):''}
     <div class="importFilters"><input id="findTeacher" type="search" aria-label="Поиск по ФИО" placeholder="Найти учителя" value="${e(query)}">
@@ -104,7 +105,7 @@ export function openImport({s,w,token,modal,popup,save,toast,e,ico,icons,period}
   }
   function redraw(){
     approved=false
-    pending=project(s,groups,mode,w,cap,extend)
+    pending=project(s,groups,mode,w,cap,extend,bySubject)
     const {stats:r}=pending
     $('#totals').innerHTML=summary(r.updated,'обновим')+summary(r.created,'новых коллег')+summary(r.added,'добавим уроков')+summary(r.unresolved,'нужна проверка')
     $('#ruleText').textContent=(mode==='add'?'Повторы пропустим. Новые уроки добавим к расписанию.':(mode==='refresh'?'Уберём только ранее загруженные уроки.':'Уберём все прежние уроки, включая внесённые вручную.')+
@@ -129,8 +130,9 @@ export function openImport({s,w,token,modal,popup,save,toast,e,ico,icons,period}
       const picks=people.filter(([id])=>g.candidates.some(p=>p.id===id))
       const rest=people.filter(([id])=>!picks.some(([pid])=>pid===id))
       const title=!g.choice?'Уточните ФИО':g.choice==='new'?'Новый профиль':g.choice==='skip'?'Пропуск':'Есть в коллективе'
+      const proposed=bySubject&&g.choice==='new'&&pending.next.people.find(p=>p.id===g.newId)?.unit
       const opts=[...(!g.choice?[['','Выберите профиль']]:[]),...picks,['new','Создать профиль'],['skip','Пропустить'],...rest]
-      return `<div class="teacherImport ${bad?'bad':''}"><details><summary>${e(g.name)}<small>${title} · уроков ${g.lessons.length}</small></summary>
+      return `<div class="teacherImport ${bad?'bad':''}"><details><summary>${e(g.name)}<small>${title}${proposed?' · '+e(proposed):''} · уроков ${g.lessons.length}</small></summary>
         ${g.lessons.map(x=>`<small>${weekNames[x.date]??e(x.date)} ${x.from}–${x.to} · ${e(x.label)} (${e(x.ref)})</small>`).join('')}</details>
         <select aria-label="Профиль для ${e(g.name)}" data-teacher="${i}">${options(opts,g.choice)}</select>
         ${r?[...r.notes,...r.issues].map(x=>'<em>'+e(x)+'</em>').join(''):''}</div>`
@@ -155,6 +157,7 @@ export function openImport({s,w,token,modal,popup,save,toast,e,ico,icons,period}
     }
     if(d.bell!=null){bells[d.bell][d.part]=el.value;sample()}
     if(d.teacher!=null){groups[d.teacher].choice=el.value;redraw()}
+    if(el.id==='bySubject'){bySubject=el.checked;redraw()}
     if(el.id==='extend'){extend=el.checked;redraw()}
     if(el.id==='method'){mode=el.value;redraw()}
     if(el.id==='statusFilter'){filter=el.value;list()}
@@ -172,7 +175,7 @@ export function openImport({s,w,token,modal,popup,save,toast,e,ico,icons,period}
         if(!parsed?.lessons.length)return toast('Проверьте столбцы и время уроков.')
         if(parsed.errors.length&&!$('#skipErrors')?.checked)return toast('Исправьте ошибки в книге или отметьте пропуск записей.')
         try{groups=matchTeachers(parsed.lessons,s.people)}catch(err){return toast(err.message)}
-        query=filter='';mode='add';extend=false
+        query=filter='';mode='add';extend=false;bySubject=false
         return preview()
       case 'newMissing':
         for(const g of groups)if(!g.choice&&!g.candidates.length)g.choice='new'
@@ -193,4 +196,3 @@ export function openImport({s,w,token,modal,popup,save,toast,e,ico,icons,period}
   }
   start()
 }
-

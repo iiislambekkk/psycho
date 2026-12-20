@@ -1,5 +1,6 @@
 """Optional Telegram adapter. Only explicit handoffs send a card."""
 import json
+from datetime import date, timedelta
 import secrets
 import sqlite3
 from contextlib import closing
@@ -71,6 +72,19 @@ def unlink(db,pid):
     db.execute("DELETE FROM bindings WHERE pid=?",(pid,))
 
 
+def survey_for(db,state,chat,code):
+    binding=db.execute("SELECT pid FROM bindings WHERE chat=? AND trusted=1",(chat,)).fetchone()
+    if not binding or not any(p["id"]==binding[0] for p in state["people"]):
+        return None,None
+    survey=next((s for s in state.get("surveys",[]) if s.get("open") and s["id"]==code),None)
+    if survey:
+        start=date.fromisoformat(survey["week"])
+        if not any(t.get("event")==survey["event"] and start.isoformat()<=t.get("date","")<=(start+timedelta(days=6)).isoformat()
+                   for t in state["tasks"]):
+            survey=None
+    return binding[0],survey
+
+
 def incoming(db,u,state):
     if "message" in u:
         m=u["message"]
@@ -79,6 +93,18 @@ def incoming(db,u,state):
         if chat.get("type")!="private" or chat.get("id")!=who.get("id"):
             return
         text=m.get("text","")
+        if text.startswith("/start project_"):
+            code=text[len("/start project_"):]
+            pid,survey=survey_for(db,state,chat["id"],code)
+            result=dict(chat_id=chat["id"],text="Сбор закрыт или аккаунт не привязан. Уточните у координатора.")
+            if survey:
+                result["text"]=("Хотите участвовать в проекте «"+survey["event"][:160]+"»? Неделя с "+
+                                date.fromisoformat(survey["week"]).strftime("%d.%m.%Y")+
+                                ". Ответ увидит координатор. Конкретное поручение обсуждается отдельно.")
+                result["reply_markup"]={"inline_keyboard":[[
+                    {"text":title,"callback_data":"project_"+code+":"+value}
+                    for value,title in [("yes","Интересно"),("no","Пропускаю"),("clear","Убрать ответ")]]]}
+            return result
         if not text.startswith("/start "):
             return
         label=" ".join(filter(None,[who.get("first_name"),who.get("last_name"),
@@ -92,6 +118,19 @@ def incoming(db,u,state):
     if chat.get("type")!="private" or q.get("from",{}).get("id")!=chat.get("id"):
         return
     code,_,verb=q.get("data","").partition(":")
+    if code.startswith("project_"):
+        pid,survey=survey_for(db,state,chat["id"],code[8:])
+        if not survey or verb not in ("yes","no","clear"):
+            return "Сбор недоступен. Уточните у координатора."
+        answers=survey.setdefault("answers",{})
+        old=answers.get(pid)
+        if verb=="clear":
+            answers.pop(pid,None)
+        else:
+            answers[pid]=verb
+        if answers.get(pid)!=old:
+            commit(db,state)
+        return {"yes":"Интерес отмечен","no":"Вы пропускаете проект","clear":"Ответ удалён"}[verb]
     row=db.execute("""SELECT d.tid,d.pid FROM deliveries d JOIN bindings b
          ON b.pid=d.pid AND b.chat=d.chat AND b.trusted=1 WHERE d.code=? AND d.chat=?""",
          (code,chat["id"])).fetchone()
@@ -222,7 +261,9 @@ def listen(path,token):
                                       (u["update_id"]+1,bot,u["update_id"])).rowcount:
                         continue
                     answer=incoming(db,u,state)
-                if answer:
+                if isinstance(answer,dict):
+                    api(token,"sendMessage",**answer)
+                elif answer:
                     api(token,"answerCallbackQuery",callback_query_id=u["callback_query"]["id"],text=answer)
         except Exception:
             warning="Нет связи с ботом. Проверьте сеть, токен и другие запущенные копии."

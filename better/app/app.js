@@ -1,3 +1,32 @@
+import {sizeOptions,scale,reply,participation,preference} from './plan.js'
+import {tools as projectTools,units,scaleName} from './ops.js'
+import {tracks,competition,rehearsal} from './olympiad.js'
+window.addEventListener('hashchange',()=>location.reload())
+const practice=tracks.find(([id])=>id===location.hash.slice(1))
+let selectedProject='',unitFilter='',staffQuery=''
+const ops=()=>projectTools({s,w,rows:schoolWeek(),e,btn,ico,select,field,fmt,period,popup,save,toast,copy,submit,tick,weeknav,slots:()=>slotMap(schoolWeek()),statuses})
+const projects=()=>ops().dashboard(selectedProject)
+function schoolScale(x){
+  return select('Масштаб коллектива','scale',x.scale||'auto',sizeOptions)+
+    '<small>До 24 сотрудников показываем индивидуальную нагрузку, с 25 группируем её по командам, с 70 включаем компактный список. Это настройки интерфейса школы.</small>'
+}
+function filterStaff(){
+  const query=staffQuery.trim().toLowerCase()
+  let count=0
+  document.querySelectorAll('.teamGrid>section').forEach((el,i)=>{
+    const p=s.people[i]
+    if(!p)return
+    el.hidden=!!(unitFilter&&(p.unit||'-')!==unitFilter)||![p.name,p.role,p.unit,...p.skills].join(' ').toLowerCase().includes(query)
+    if(!el.hidden)count++
+  })
+  if($('#staffTotal'))$('#staffTotal').textContent='Найдено · '+count+' из '+s.people.length
+}
+function demoInfo(){
+  if(!practice)return ''
+  const guide={code:'У дежурного в кабинете 203 появился урок. Найдите замену, затем закройте свободные посты.',robot:'Вторая смена без команды. Проверьте отклики и найдите двух судей на одно время.',expo:'У Алии 110 минут при лимите 90. Сравните варианты передачи.'}
+  return `<div class="demoStrip"><div class="wrap spread"><span><b>Демо · ${practice[1]}</b> ${guide[practice[0]]}<small>Изменения действуют до перезагрузки. Сообщения и ИИ отключены.</small></span>
+  <div class="line">${btn('restartDemo','Сначала','rotate-ccw','plain')}${btn('exitDemo','Выйти','x')}</div></div></div>`
+}
 import {openImport} from './import.js'
 import {editSchedule} from './calendar.js'
 import {timetable,tryTask,alternatives,today,span,clock,toMin,fixed,exact,finished} from './timetable.js'
@@ -41,6 +70,10 @@ const task=id=>s.tasks.find(t=>t.id===id)
 const avatar=p=>`<span class="avatar c${s.people.findIndex(x=>x.id===p?.id)%5}">${p?e(p.name.split(/\s+/).slice(0,2).map(x=>x[0]).join('')):'?'}</span>`
 const name=p=>p?.name||'Не назначено'
 async function post(url,body={}){
+  if(practice){
+    if(url==='save'&&body.state)return {state:body.state,rev:rev+1}
+    throw Error('В демо внешние сервисы и сброс школы отключены.')
+  }
   const res=await fetch('/'+url,{method:'POST',headers:{'Content-Type':'application/json','X-Balance':token},body:JSON.stringify(body)})
   const r=await res.json()
   if(!res.ok)throw Error(r.error||'Откройте страницу заново')
@@ -55,10 +88,10 @@ async function save(next,message='Изменения сохранены',after,r
     undo=remember&&s?{state:s,w}:null
     s=r.state?{...defaults,...r.state}:null;rev=r.rev
     close();after?.();render();toast(message)
-    if(s)localStorage.setItem('week',w)
+    if(s&&!practice)localStorage.setItem('week',w)
   }catch(err){toast(err.message)}finally{locked=false}
 }
-const defaults={reserve:10,priority:'even',strict:false,rotation:false,backup:'',due:'16:00',reviewHint:true,telegram:'',provider:'codex',private:true,style:0}
+const defaults={scale:'auto',reserve:10,priority:'even',strict:false,rotation:false,backup:'',due:'16:00',reviewHint:true,telegram:'',provider:'codex',private:true,style:0}
 let mode='dates',draftConfig,editing=false,botAvailable=false,contacts={},syncWarning='',lastPoll=false
 const priorities=[['even','Равномерная нагрузка','Сравниваем долю занятого времени у каждого.'],['continuity','Одна команда на событие','Сначала рассматриваем коллег, уже занятых на том же мероприятии.'],['rotation','Ротация обязанностей','Даём приоритет тем, кто не делал эту работу на прошлой неделе.']]
 const stylesIcons=['messages-square','list-checks','compass']
@@ -88,11 +121,11 @@ function onboarding(){
     start:['С чего начнём?','Выберите задачу для первого запуска. Можно спокойно изучить систему на примере школьной выставки.',
       option('sample','true',String(x.sample),'Выставка проектов','Четыре коллеги, восемь поручений и один перегруженный координатор.','school')+
       option('sample','false',String(x.sample),'Своя команда','Начать с чистого плана и добавить педагогов.','users')+
-      tick('advanced',x.advanced,'Расширенная настройка','Подбор, запас времени, ограничения и порядок обращения за помощью.')],
+      tick('advanced',x.advanced,'Расширенная настройка','Подбор, запас времени, ограничения и порядок обращения за помощью.')+'<a class="sampleLaunch" href="#code">Попробовать олимпиаду на 100 сотрудников</a>'],
     style:['Кто принимает решения?','Выберите обычный порядок работы. Для отдельного поручения его можно изменить.',styleChoices(x.style)],
     rules:['Как выбирать коллег?','Сначала проверим навык, доступность и лимит. При прочих равных применим ваш приоритет.',rules(x)],
     climate:['Как обсуждать сложности?','Дайте коллеге понятный способ попросить о помощи, если планы изменились.',climate(x)],
-    org:['Всё готово к работе','Проверьте данные, которые попадут в карточки поручений.',orgFields(x)+(!x.advanced?tick('private',x.private,'Скрыть имена в общей сводке','Личные карточки останутся адресными.'):'')+
+    org:['Всё готово к работе','Проверьте данные, которые попадут в карточки поручений.',orgFields(x)+schoolScale(x)+(!x.advanced?tick('private',x.private,'Скрыть имена в общей сводке','Личные карточки останутся адресными.'):'')+
       '<div class="recap"><b>'+styles[x.style][0]+' стиль</b><small>'+priorities.find(a=>a[0]===x.priority)[1]+' · запас '+x.reserve+' мин</small></div>']
   }[k]
   main.innerHTML=`<div class="setupPage"><div class="setupBox"><div class="setupPanel"><div class="spread">${logo}${editing?btn('cancelSetup','Выйти','x','plain'):'<small>Настройка школы</small>'}</div>
@@ -138,11 +171,11 @@ function nextSetup(){
   return save(result,'Настройки сохранены',()=>{tab='plan';reset();draftConfig=null;editing=false},editing)
 }
 function head(){
-  return `<div class="top"><div class="wrap line">${logo}<nav>${[['plan','План недели','calendar-range'],['team','Коллектив','users'],['summary','Сводка','book-open'],['settings','Настройки','settings-2']].map(([id,l,i])=>btn('tab',l,i,tab===id?'selected':'plain',id)).join('')}</nav><div class="org"><strong>${e(s.org)}</strong><small>${s.sample?'Учебный пример':e(s.lead)}</small></div>${btn('undo','Отменить изменение','undo-2','iconOnly '+(undo?'':'hidden'))}</div></div>`
+  return `<div class="top"><div class="wrap line">${logo}<nav>${[['plan','План недели','calendar-range'],['projects','Проекты','layers'],['team','Коллектив','users'],['summary','Сводка','book-open'],['settings','Настройки','settings-2']].map(([id,l,i])=>btn('tab',l,i,tab===id?'selected':'plain',id)).join('')}</nav><div class="org"><strong>${e(s.org)}</strong><small>${s.sample?'Учебный пример':e(s.lead)}</small></div>${btn('undo','Отменить изменение','undo-2','iconOnly '+(undo?'':'hidden'))}</div></div>`
 }
 function settings(){
   return `<div class="heading"><div><small>Управление школой</small><h1>Настройки</h1></div>${btn('configure','Пошаговая настройка','sliders-horizontal','primary')}</div>
-  <form id="settings"><div class="grid"><div><section><h2>Организация</h2>${orgFields(s)}${climate(s)}</section>
+  <form id="settings"><div class="grid"><div><section><h2>Организация</h2>${orgFields(s)}${schoolScale(s)}${climate(s)}</section>
   <section><h2>Стиль руководства</h2><p>Для новых поручений. Действующие договорённости сохранят свой порядок работы.</p>${styleChoices(s.style)}</section></div>
   <div><section><h2>Подбор исполнителей</h2>${rules(s)}</section>
   <section><h2>Помощник</h2>${select('Подготовка черновиков','provider',s.provider,[['codex','Codex CLI · ChatGPT'],...(api?[['api','OpenAI API · платные запросы']]:[]),['off','Без ИИ']])}<p id="connection">Для Codex используйте команду codex login и вход через ChatGPT.</p>${btn('status','Проверить вход в Codex','plug')}</section>
@@ -154,6 +187,7 @@ function settings(){
 }
 async function applySettings(d){
   let telegram=s.telegram
+  if(practice&&d.telegram)return toast('В демо Telegram отключён.')
   if(!d.telegram&&telegram&&!confirm('Отключить Telegram и удалить привязки аккаунтов?'))return
   if(d.telegram&&!telegram){
     try{telegram=(await post('telegram',{op:'verify'})).bot}
@@ -232,10 +266,10 @@ function missingExamples(){
   })
 }
 function team(){
-  return `<div class="heading"><div>${weeknav()}<h1>Коллектив</h1></div><div class="line staffActions">${btn('importExcel','Импорт из Excel','file-spreadsheet')}${btn('person','Добавить коллегу','user-plus','primary')}</div></div>
-  ${s.people.length>6?'<div class="staffSearch line"><input type="search" id="staffSearch" aria-label="Найти коллегу" placeholder="Имя, роль или навык"><small id="staffTotal">В коллективе · '+s.people.length+'</small></div>':''}
+  return `<div class="heading"><div>${weeknav()}<h1>Коллектив</h1></div><div class="line staffActions">${s.people.length?btn('batch','Команды','users'):''}${btn('importExcel','Импорт из Excel','file-spreadsheet')}${btn('person','Добавить коллегу','user-plus','primary')}</div></div>
+  ${s.people.length?`<div class="staffSearch line">${select('','staffUnit',unitFilter,[['',scaleName(s)],...units(s).map(n=>[n,n]),['-','Без команды']],'aria-label="Команда"')}<input type="search" id="staffSearch" value="${e(staffQuery)}" aria-label="Найти коллегу" placeholder="Имя, роль или навык"><small id="staffTotal"></small></div>`:''}
   ${missingExamples().length?`<div class="scheduleInfo spread"><div><b>Расписание для учебного примера</b><small>Добавьте уроки и перерывы коллегам без графика. Заполненные расписания сохранятся.</small></div>${btn('exampleSchedules','Добавить пример','calendar-plus')}</div>`:''}
-  <div class="teamGrid">${s.people.map(p=>`<section><div class="spread"><span class="role">${e(p.role)}</span>${btn('person','Изменить профиль','pencil','iconOnly plain',p.id)}</div>
+  <div class="teamGrid ${scale(s)==='large'?'dense':''}">${s.people.map(p=>`<section><div class="spread"><span class="role">${e(p.unit||p.role)}</span>${btn('person','Изменить профиль','pencil','iconOnly plain',p.id)}</div>
     ${weeklyLoad(schoolWeek(),currentPerson(p.id))}
     <div class="tags">${p.skills.map(k=>'<span>'+e(k)+'</span>').join('')||'<small>Навыки пока не указаны</small>'}</div>
     ${scheduleBadge(p)}<div class="spread">${btn('availability','Доступность','calendar-days','plain',p.id)}${s.telegram?btn('link',contacts[p.id]?.trusted?'Подключён':'Telegram','send','',p.id):''}</div></section>`).join('')||'<section>Добавьте коллег и укажите время, доступное после уроков.</section>'}</div>`
@@ -251,6 +285,8 @@ function focus(rows){
   const waiting=rows.filter(t=>t.status==='offer')
   const draft=rows.find(t=>t.status==='draft')
   const actions=[]
+  const changed=rows.find(t=>t.owner&&['draft','offer'].includes(t.status)&&participation(s,person(t.owner),t))
+  if(changed)actions.push(['users','Проверьте отклик',changed.title+' · '+participation(s,person(changed.owner),changed),'choose','Найти замену',changed.id])
   if(issues.length)actions.push(['life-buoy','Нужна помощь · '+issues.length,issues[0].title,'card','Открыть запрос',issues[0].id])
   if(over||blocked.length)actions.push(['scale',over?'Не хватает '+over+' мин':'Поручения не помещаются в график',blocked.length?'Конфликты с графиком · '+blocked.length:'Можно передать часть работы коллегам.','balance','Сравнить варианты',''])
   if(blocked.length)actions.push(['calendar-clock','Проверить время',blocked[0].title+' · '+slots.get(blocked[0].id).reason,'card','Открыть поручение',blocked[0].id])
@@ -277,7 +313,7 @@ function recap(rows){
 function plan(){
   const rows=schoolWeek(),total=rows.reduce((n,t)=>n+effort(t),0),done=count(rows,'done')
   if(!events().includes(event))event=''
-  return `<div class="heading">${weeknav()}<div class="actions line">${btn('library','Мероприятие','library-big')}${s.provider==='off'?'':btn('ai','План с ИИ','sparkles')}${btn('task','Поручение','plus','primary')}</div></div>
+  return `<div class="heading">${weeknav()}<div class="actions line">${btn('demos','Демо','play')}${btn('library','Мероприятие','library-big')}${s.provider==='off'?'':btn('ai','План с ИИ','sparkles')}${btn('task','Поручение','plus','primary')}</div></div>
   <div class="landscape"><div class="eyebrow">${ico('school')}${e(s.org)} <span>/</span> ${styles[s.style][0]} стиль</div>
   <h1>${events().length===1?e(events()[0]):'План недели'}</h1>
   <div class="stats">${[[rows.length,'Поручений'],[done+' из '+rows.length,'Готово'],[total+' мин','Подготовка']].map(([n,k])=>'<div><b>'+n+'</b><small>'+k+'</small></div>').join('')}</div>
@@ -288,8 +324,8 @@ function plan(){
   <div id="rows">${taskRows()}</div></section></div>
   <aside><section class="decisions"><h2>Требуют внимания</h2>${rows.length?focus(rows):'<p>Добавьте событие из библиотеки или опишите его помощнику.</p>'}</section>
   <section><div class="spread"><h2>Нагрузка</h2>${btn('tab','Коллектив','users','iconOnly plain','team')}</div><small>Все события недели · минуты</small>
-  ${colleagues().map(p=>weeklyLoad(rows,p)).join('')}<div class="legend"><span>В плане</span><span>Подтверждено</span></div>
-  <small>Нажмите на коллегу, чтобы изменить доступность на неделю.</small></section>
+  ${ops().loadPanel(()=>colleagues().map(p=>weeklyLoad(rows,p)).join(''))}<div class="legend"><span>В плане</span><span>Подтверждено</span></div>
+  <small>${scale(s)==='small'?'Нажмите на коллегу, чтобы изменить доступность на неделю.':'Выберите команду, чтобы увидеть нагрузку каждого.'}</small></section>
   ${recap(rows)}<section><h3>Правила подбора</h3><p>${priorities.find(x=>x[0]===s.priority)[1]} · запас ${s.reserve} мин</p>${btn('configure','Настроить правила','settings-2','plain')}</section></aside></div>`
 }
 function taskRows(){
@@ -309,15 +345,17 @@ function taskRows(){
 }
 function render(){
   if(!s)return onboarding()
-  main.innerHTML=head()+'<div class="wrap content">'+({plan,team,settings,summary}[tab]())+'</div>'
+  if(unitFilter&&unitFilter!=='-'&&!units(s).includes(unitFilter))unitFilter=''
+  main.innerHTML=demoInfo()+head()+'<div class="wrap content">'+({plan,team,settings,summary,projects}[tab]())+'</div>'
   icons()
+  if(tab==='team')filterStaff()
   if(tab==='summary')previewReport()
 }
 function reset(){filter=event=search=''}
 
 function editPerson(id){
   const p=person(id)||{skills:[],cap:90}
-  popup(id?'Профиль коллеги':'Новый коллега',`<form id="person" data-id="${id}">${field('Имя и фамилия','name',p.name)}${field('Роль в коллективе','role',p.role)}${field('Лимит в неделю, мин','cap',p.cap,'number','required min="0" max="10080"')}${field('Навыки через запятую','skills',p.skills.join(', '),'text','placeholder="Техника, Связь, Заявки"')}<p>Укажите доступное время после уроков и обязательных дел. Изменение лимита влияет на все недели.</p><footer>${id?btn('deletePerson','Удалить','trash-2','danger plain',id):''}${submit('Сохранить')}</footer></form>`)
+  popup(id?'Профиль коллеги':'Новый коллега',`<form id="person" data-id="${id}">${field('Имя и фамилия','name',p.name)}${field('Роль в коллективе','role',p.role)}${field('Постоянная команда','unit',p.unit,'text','list="teamOptions" maxlength="65" placeholder="Например, ИТ-служба"')}<datalist id="teamOptions">${units(s).map(x=>'<option>'+e(x)+'</option>').join('')}</datalist>${field('Лимит в неделю, мин','cap',p.cap,'number','required min="0" max="10080"')}${field('Навыки через запятую','skills',p.skills.join(', '),'text','placeholder="Техника, Связь, Заявки"')}<p>Укажите доступное время после уроков и обязательных дел. Изменение лимита влияет на все недели.</p><footer>${id?btn('deletePerson','Удалить','trash-2','danger plain',id):''}${submit('Сохранить')}</footer></form>`)
 }
 const skills=()=>[...new Set(s.people.flatMap(p=>p.skills))]
 function editTask(id){
@@ -374,7 +412,7 @@ function balance(reserve=s.reserve){
   popup('Как снять перегрузку',`<div class="switch">${[s.reserve||10,0].map(n=>btn('balance',n?'Оставить запас':'Меньше передач','',reserve===n?'selected':'plain',n)).join('')}</div>
   <p>${reserve?'Пытаемся оставить каждому хотя бы '+reserve+' мин на непредвиденные изменения. Это ориентир для обсуждения.':'Сначала устраняем перегрузку, затем сокращаем число передач.'} Переносим только черновики между коллегами с подходящим навыком.</p>
   ${best.moves.map(({t,p,slot})=>`<div class="move"><strong>${e(t.title)} · ${t.minutes} мин</strong><p>${e(name(person(t.owner)))} → ${e(p.name)} · ${describeSlot(slot)}</p><small>${e(t.skill?'Навык · '+t.skill:'Специальный навык не требуется')}</small></div>`).join('')}
-  ${colleagues().map(p=>`<div class="compare line">${avatar(p)}<div class="grow"><div class="spread"><strong>${e(p.name)}</strong><b>${minutes(rows,p.id)} → ${best.load[p.id]} / ${p.cap} мин</b></div>${meter(p,best.load[p.id])}</div></div>`).join('')}
+  ${colleagues().filter(p=>s.people.length<12||minutes(rows,p.id)!==best.load[p.id]||best.load[p.id]>p.cap).map(p=>`<div class="compare line">${avatar(p)}<div class="grow"><div class="spread"><strong>${e(p.name)}</strong><b>${minutes(rows,p.id)} → ${best.load[p.id]} / ${p.cap} мин</b></div>${meter(p,best.load[p.id])}</div></div>`).join('')}
   ${best.blocked?'<div class="warn">Остались конфликты расписания · '+best.blocked+'. Измените сроки в карточках.</div>':''}
   ${best.cost[0]?'<div class="warn">Остаётся превышение на '+best.cost[0]+' мин. Обсудите перенос срока или разделите работу.</div>':''}
   ${best.limited?'<p>Показан лучший из 30 000 рассмотренных вариантов.</p>':''}
@@ -415,13 +453,27 @@ function card(id){
 }
 function choose(id){
   const t=task(id),rows=weekTasks(s,monday(t.date)).filter(x=>x.id!==id)
-  popup('Кому поручить',`<p>${e(t.title)} · ${t.minutes} мин. ${fixed(t)?fmt(t.date)+' · '+span(exact(t)):'Срок до '+fmt(t.date)+' к '+t.time}. Нагрузка учитывает это поручение.</p>`+colleagues().map(p=>{
+  const ranked=colleagues().map(p=>{
     const n=minutes(rows,p.id)+t.minutes
     const slot=candidate(p,{...t,status:'draft'})
-    return {p,n,slot,rank:1000*Number(!!slot.reason)+100*Number(n>p.cap)+10*Number(!matches(p,t))+n/Math.max(1,p.cap)}
-  }).sort((a,b)=>a.rank-b.rank).map(({p,n,slot})=>`<div class="compare line">${avatar(p)}<div class="grow"><strong>${e(p.name)} · ${n} / ${p.cap}</strong><small>${matches(p,t)?'Навык подходит':'Уточните навык'} · ${e(p.role)}</small>${label(p,n)}
-    <small>${slot.reason?'<em>'+e(slot.reason)+'</em>':(fixed(t)?'Свободно · ':'Окно · ')+describeSlot(slot)}</small>${p.schedule?'':'<small>Уроки не указаны</small>'}</div>
-    ${slot.reason?btn('calendar','График','calendar-days','plain',p.id):btn('assign',t.owner===p.id?'Текущий':'Выбрать','','',id+'|'+p.id)}</div>`).join('')+'<p>Смена исполнителя вернёт поручение в черновики. Подтвердите удобное время у коллеги.</p>'+btn('card','К поручению','arrow-left','plain',id))
+    const reason=participation(s,p,t)||slot.reason||(s.strict&&n>p.cap?'Недостаточно минут':s.strict&&!matches(p,t)?'Нет нужного навыка':'')
+    const answer=reply(s,p,t)
+    return {p,n,slot,reason,answer,rank:1000*Number(!!reason)+100*Number(n>p.cap)+20*Number(!matches(p,t))+8*Number(p.cap-n<s.reserve)-preference(s,p,t)+n/Math.max(1,p.cap)}
+  }).sort((a,b)=>a.rank-b.rank)
+  const many=ranked.length>8
+  popup('Кому поручить',`<p>${e(t.title)} · ${t.minutes} мин. ${fixed(t)?fmt(t.date)+' · '+span(exact(t)):'Срок до '+fmt(t.date)+' к '+t.time}.</p>
+    ${many?`<div class="pair">${field('Поиск','findPerson','','search','placeholder="Имя или команда"')}${select('Показывать','scope','fit',[['fit','Подходящие'],['yes','Есть отклик'],['all','Весь коллектив']])}</div>`:''}
+    <div id="ranking"></div><small>Смена исполнителя вернёт поручение в черновики. Обсудите передачу с коллегой.</small>${btn('card','К поручению','arrow-left','plain',id)}`,many)
+  const show=()=>{
+    const scope=$('[name=scope]')?.value||'all',q=$('[name=findPerson]')?.value.toLowerCase()||''
+    const list=ranked.filter(({p,n,answer,reason})=>(scope==='all'||(scope==='yes'?answer==='yes':!reason&&n<=p.cap&&matches(p,t)))&&[p.name,p.unit,...p.skills].join(' ').toLowerCase().includes(q))
+    $('#ranking').innerHTML=(many?'<small>Кандидаты · '+list.length+' из '+ranked.length+'</small>':'')+list.map(({p,n,slot,reason,answer})=>`<div class="compare line">${avatar(p)}<div class="grow"><strong>${e(p.name)} · ${n} / ${p.cap}</strong><small>${matches(p,t)?'Навык подходит':'Уточните навык'} · ${e(p.unit||p.role)}${answer==='yes'?' · Есть отклик':''}</small>${label(p,n)}
+    <small>${reason?'<em>'+e(reason)+'</em>':(fixed(t)?'Свободно · ':'Окно · ')+describeSlot(slot)}</small>${p.schedule?'':'<small>Уроки не указаны</small>'}</div>
+    ${reason?btn('calendar','График','calendar-days','plain',p.id):btn('assign',t.owner===p.id?'Текущий':'Выбрать','','',id+'|'+p.id)}</div>`).join('')+(list.length?'':'<p>Совпадений нет. Выберите весь коллектив, чтобы увидеть причины.</p>')
+    icons()
+  }
+  if(many)for(const input of modal.querySelectorAll('select,input'))input.oninput=show
+  show()
 }
 const decisions=['Педагог решает сам','Сначала обсуждают вместе','Решение руководителя']
 let first
@@ -436,20 +488,20 @@ function review(id,phase=0){
   <p>${e(first.situation)}</p>${[first,phase].map((a,i)=>`<div class="move"><small>${i?'Педагог':'Руководитель'}</small><strong>${decisions[a.decision]}</strong><p>${e(a.action)}</p></div>`).join('')}
   ${area('Уточнённое право педагога','allow',t.allow)}${area('Что требует согласования','ask',t.ask)}<p>В карте останется согласованное правило. Личные ответы не сохраняются. Проверьте новую формулировку на другом случае.</p><footer>${submit('Внести в черновик')}</footer></form>`)
 }
-let reportState={audience:'team',event:'',theme:'sunrise',open:false,agreed:false,note:''},reportPages=[],reportText='',drawing=0
+let reportState={audience:'team',event:'',theme:[11,0].includes(new Date().getMonth())?'winter':'sunrise',open:false,agreed:false,note:''},reportPages=[],reportText='',drawing=0
 function summary(){
   if(!events().includes(reportState.event))reportState.event=''
-  if(!['team','lead'].includes(reportState.audience)&&!person(reportState.audience))reportState.audience='team'
+  if(!['team','lead'].includes(reportState.audience)&&!schoolWeek().some(t=>t.owner===reportState.audience)&&!units(s).includes(reportState.audience.slice(5)))reportState.audience='team'
   const x=reportState
   return `<div class="heading"><div>${weeknav()}<h1>Сводка недели</h1></div><div class="line actions">${btn('copySummary','Текст для чата','copy')}${btn('print','Печать / PDF','printer')}${btn('png','Скачать PNG','download','primary')}</div></div>
   <div class="edition"><form id="report"><section><h2>Содержание</h2>
-  ${select('Для кого','audience',x.audience,[['team','Общая сводка'],['lead','Для руководителя'],...s.people.map(p=>[p.id,p.name])])}
+  ${select('Для кого','audience',x.audience,[['team','Общая сводка'],['lead','Для руководителя'],...units(s).map(n=>['unit:'+n,'Команда · '+n]),...s.people.filter(p=>schoolWeek().some(t=>t.owner===p.id)).sort((a,b)=>a.name.localeCompare(b.name,'ru')).map(p=>[p.id,p.name])])}
   <div id="notice"></div>
   ${select('Мероприятие','event',x.event,[['','Все мероприятия'],...events().map(k=>[k,k])])}
   ${tick('agreed',x.agreed,'Только согласованные','Без черновиков и предложений до ответа.')}
   ${tick('open',x.open,'Скрыть выполненные','Оставить только предстоящую работу.')}
   ${area('Обращение к коллегам','note',x.note,'maxlength="220" placeholder="Например, в четверг сверяем финальную версию в 15:00."')}
-  <h3>Оформление</h3><div class="themes">${[['sunrise','Осень'],['evening','Вечер'],['plain','Бумага']].map(([v,n])=>`<label><input type="radio" name="theme" value="${v}" ${x.theme===v?'checked':''}><i class="${v}"></i>${n}</label>`).join('')}</div>
+  <h3>Оформление</h3><div class="themes">${[['winter','Новый год'],['sunrise','Осень'],['evening','Вечер'],['plain','Бумага']].map(([v,n])=>`<label><input type="radio" name="theme" value="${v}" ${x.theme===v?'checked':''}><i class="${v}"></i>${n}</label>`).join('')}</div>
   </section></form><div class="proof"><div class="spread"><b>Предпросмотр</b><small id="pageCount"></small></div><div id="posters"></div></div></div>`
 }
 async function previewReport(){
@@ -457,7 +509,7 @@ async function previewReport(){
   const x=capture($('#report'))
   reportState=x
   const r=prepare(s,schoolWeek(),x,statuses,fmt,period(w))
-  $('#notice').textContent=x.audience==='team'?(s.private?'Без имён и личных комментариев.':'Имена видны. Личные комментарии скрыты.'):(x.audience==='lead'?'Включены имена, оценки времени и результаты.':'Личная версия с ресурсами и границами решений.')
+  $('#notice').textContent=(x.audience==='team'||x.audience.startsWith('unit:'))?(s.private?'Без имён и личных комментариев.':'Имена видны. Личные комментарии скрыты.'):(x.audience==='lead'?'Включены имена, оценки времени и результаты.':'Личная версия с ресурсами и границами решений.')
   $('#pageCount').textContent='Подготовка…'
   reportPages=[];reportText=''
   try{
@@ -482,6 +534,9 @@ function downloadPage(i){
 function library(){
   popup('Мероприятие на неделю',`<p>${period(w)} · выберите основу. Перед добавлением можно убрать лишние поручения и изменить сроки.</p>
   ${packs.map(([title,icon,items],i)=>`<button class="pack" data-action="pack" data-value="${i}">${ico(icon)}<span><strong>${title}</strong><small>${items.length} поручения · ${items.reduce((n,a)=>n+a[1],0)} мин</small></span>${ico('chevron-right')}</button>`).join('')}
+  <h3>Олимпиады с распределением постов</h3>
+  ${tracks.slice(0,2).map(([key,name,,,icon])=>`<button class="pack" data-action="competition" data-value="${key}">${ico(icon)}<span><strong>${name}</strong><small>${key==='code'?'24 поручения · 4 кабинета':'22 поручения · 2 смены'} · тур в четверг</small></span>${ico('chevron-right')}</button>`).join('')}
+  ${btn('demos','Попробовать с учебной командой','play','plain')}
   ${events().length?`<form id="repeat"><h3>Повторить своё мероприятие</h3>${select('Из этой недели','event',event,events().map(k=>[k,k]))}${field('Любая дата целевой недели','week',day(w,7),'date')}
   ${schoolWeek().some(t=>t.status==='done'&&t.actual!=null)?tick('estimate',true,'Учесть фактическое время','Для поручений с отметкой заменим прежнюю оценку.'):''}
   ${tick('retain',false,'Оставить исполнителей','Начать в статусе черновика без прежних ответов.')}<footer>${submit('Проверить копию','copy')}</footer></form>`:''}`)
@@ -490,13 +545,14 @@ function confirmDrafts(items){
   drafts=items
   popup('Проверьте черновики',`<form id="drafts">${field('Мероприятие','event',items[0].event)}
   <p>Проверьте сроки и трудоёмкость. Полномочия и ресурсы можно изменить в карточке до передачи.</p>
-  ${items.map((t,i)=>`<div class="draftItem"><label><input type="checkbox" name="${i}" checked> ${e(t.title)}</label><small>${e(t.outcome)} · ${e(t.skill)}${fixed(t)?' · окончание в '+e(t.time):''}</small>
+  ${items.map((t,i)=>`<div class="draftItem"><label><input type="checkbox" name="${i}" checked> ${e(t.title)}</label><small>${e(t.outcome)} · ${e(t.skill)}${fixed(t)?' · '+span(exact(t)):''}</small>
   <div class="pair">${field('Срок','date'+i,t.date,'date')}${field('Минут','min'+i,t.minutes,'number','required min="1" max="10080"')}</div></div>`).join('')}
   <footer>${submit('Добавить в план')}</footer></form>`,true)
 }
 function restriction(t){
   const week=monday(t.date),p=currentPerson(t.owner,week)
   if(!p)return 'Сначала выберите коллегу.'
+  if(['draft','offer'].includes(t.status)&&participation(s,p,t))return participation(s,p,t)
   if(!p.cap)return 'На эту неделю указано 0 минут. Проверьте доступность коллеги.'
   const issue=candidate(p,t)?.reason
   if(issue)return issue+'. Измените срок, график или исполнителя.'
@@ -551,7 +607,7 @@ async function deliver(id){
   }finally{locked=false}
 }
 async function poll(){
-  if(!s?.telegram||lastPoll||locked||modal.open||document.hidden||editing||!['plan','team'].includes(tab))return
+  if(!s?.telegram||lastPoll||locked||modal.open||document.hidden||editing||!['plan','team','projects'].includes(tab))return
   lastPoll=true
   try{
     const old=JSON.stringify(contacts)
@@ -626,7 +682,8 @@ document.addEventListener('submit',ev=>{
         if(!confirm('Время изменилось. Проверьте, доступны ли ресурсы в новый срок. Сохранить с прежним описанием ресурсов?'))return f.elements.resource.focus()
       }
       delete d.startAt
-      const t={...d,id:id||uid(),minutes:+d.minutes,style:+d.style,status:'draft'}
+      const t={...d,zone:task(id)?.zone||'',id:id||uid(),minutes:+d.minutes,style:+d.style,status:'draft'}
+      if(t.owner&&participation(s,person(t.owner),t))return toast(participation(s,person(t.owner),t))
       const conflict=t.owner&&candidate(person(t.owner),t)?.reason
       if(conflict&&!confirm(conflict+'. Сохранить черновик с конфликтом? До устранения конфликта передача будет недоступна.'))return
       if(id)next.tasks[next.tasks.findIndex(x=>x.id===id)]=t
@@ -645,7 +702,7 @@ document.addEventListener('submit',ev=>{
       if(selected.some(t=>fixed(t)&&exact(t).start<0))return toast('Для точного времени длительность должна помещаться в один день.')
       if(selected.some(t=>s.tasks.some(x=>x.event===t.event&&x.date===t.date&&x.title===t.title))&&!confirm('Похожие поручения на эти даты уже есть. Добавить ещё раз?'))return
       next.tasks.push(...selected)
-      return save(next,'Черновики добавлены',()=>{w=monday(selected[0].date);reset()})
+      return save(next,'Черновики добавлены',()=>{w=monday(selected[0].date);selectedProject=d.event;reset()})
     }
   }
 })
@@ -658,6 +715,18 @@ document.addEventListener('click',async ev=>{
   if(!b||locked)return
   const {action:a,value:v}=b.dataset,t=s&&task(v)
   switch(a){
+    case 'launch':if(location.hash==='#'+v)location.reload();else location.hash=v;return
+    case 'exitDemo':location.hash='';return
+    case 'restartDemo':location.reload();return
+    case 'project':selectedProject=v;tab='projects';break
+    case 'showGroup':unitFilter=v;staffQuery='';tab='team';break
+    case 'batch':return ops().batch()
+    case 'demos':return ops().demos()
+    case 'survey':return ops().survey(v)
+    case 'projectReport':reportState.agreed=false;reportState.open=false;reportState.event=v;reportState.audience='team';reportState.unit='';reportState.note='';tab='summary';break
+    case 'eventTask':event=v;return editTask('')
+    case 'copyInviteText':return copy(v)
+    case 'competition':return confirmDrafts(competition(v,w,s.style))
     case 'pickTime':$('#task').elements.startAt.value=v;return fit($('#task').elements.startAt)
     case 'importExcel':return openImport({s,w,token,modal,popup,save,toast,e,ico,icons,period})
     case 'exampleSchedules':{
@@ -668,7 +737,7 @@ document.addEventListener('click',async ev=>{
     case 'calendar':return calendar(v)
     case 'close':close();return
     case 'back':readWizard();step--;onboarding();return
-    case 'tab':tab=v;close();if(v==='team'&&s.telegram)poll();break
+    case 'tab':if(v==='team'){unitFilter='';staffQuery=''}tab=v;close();if(v==='team'&&s.telegram)poll();break
     case 'today':w=monday();reset();break
     case 'week':w=day(w,+v);reset();break
     case 'reset':reset();break
@@ -678,20 +747,21 @@ document.addEventListener('click',async ev=>{
     case 'card':return card(v)
     case 'choose':return choose(v)
     case 'distribute':{
-      const items=distribute(s,w,today())
-      return popup('Подбор на неделю','<p>Начинаем с редких навыков. Учитываем доступность и стараемся оставить запас '+s.reserve+' мин. Приоритет — '+priorities.find(x=>x[0]===s.priority)[1].toLowerCase()+'. Сначала сверьте график и согласие.</p>'+
-        items.map(({t,p,used,slot})=>`<div class="move"><strong>${e(t.title)} · ${t.minutes} мин</strong><small>${e(t.skill||'Любой навык')}</small>${p?e(p.name)+' · '+used+' из '+p.cap+' мин · '+describeSlot(slot)+(p.schedule?'':' · уроки не указаны'):'Нет коллеги с подходящим навыком, лимитом и свободным окном. Оставим без назначения.'}</div>`).join('')+
-        '<footer>'+ (items.some(x=>x.p)?btn('place','Обновить черновики','check','primary'):btn('tab','Проверить навыки','users','','team'))+'</footer>')
+      const items=distribute(s,w,today(),v)
+      return popup(v?'Подбор · '+v:'Подбор на неделю','<p>Начинаем с редких навыков. Учитываем доступность и стараемся оставить запас '+s.reserve+' мин. Приоритет — '+priorities.find(x=>x[0]===s.priority)[1].toLowerCase()+'. Сначала сверьте график и согласие.</p>'+
+        items.map(({t,p,used,slot,reason})=>`<div class="move"><strong>${e(t.title)} · ${t.minutes} мин</strong><small>${e(t.skill||'Любой навык')}</small>${p?e(p.name)+' · '+used+' из '+p.cap+' мин · '+describeSlot(slot)+(reply(s,p,t)==='yes'?' · Есть отклик':'')+(p.schedule?'':' · уроки не указаны'):e(reason)+'. Оставим без назначения.'}</div>`).join('')+
+        '<footer>'+ (items.some(x=>x.p)?btn('place','Обновить черновики','check','primary',v):btn('tab','Проверить навыки','users','','team'))+'</footer>')
     }
     case 'place':{
       const next=clone(s)
-      for(const {t,p} of distribute(next,w,today()))if(p)t.owner=p.id
+      for(const {t,p} of distribute(next,w,today(),v))if(p)t.owner=p.id
       return save(next,'Составлен предварительный план',reset)
     }
     case 'assign':{
       const [id,owner]=v.split('|')
       const conflict=candidate(person(owner),{...task(id),status:'draft'})?.reason
       if(conflict)return toast(conflict)
+      if(participation(s,person(owner),task(id)))return toast(participation(s,person(owner),task(id)))
       if(task(id).owner===owner)return card(id)
       if(task(id).status!=='draft'&&!confirm('Сменить исполнителя и вернуть поручение в черновики?'))return
       return update(id,{owner,status:'draft',checked:false,issue:''},'Выбран исполнитель')
@@ -760,6 +830,7 @@ document.addEventListener('click',async ev=>{
       return
     }
     case 'restart':
+      if(practice)return location.reload()
       if(confirm('Удалить все поручения, профили и привязки Telegram и начать настройку заново?')){
         draftConfig=null;step=0;editing=false;contacts={};return save(null,'План очищен',reset,false)
       }
@@ -773,7 +844,7 @@ document.addEventListener('click',async ev=>{
       return
     }
   }
-  if(s)localStorage.setItem('week',w)
+  if(s&&!practice)localStorage.setItem('week',w)
   render()
 })
 document.addEventListener('input',ev=>{
@@ -781,16 +852,9 @@ document.addEventListener('input',ev=>{
   if(x.closest('#report')){if(x.name==='audience')document.querySelector('#report textarea').value='';return previewReport()}
   if(x.closest('#setup')){readWizard();if(x.name==='advanced')return onboarding();previewSetup();return}
   if(x.closest('#task'))return fit(x)
-  if(x.id==='staffSearch'){
-    const query=x.value.toLowerCase().trim()
-    let count=0
-    document.querySelectorAll('.teamGrid>section').forEach((el,i)=>{
-      const p=s.people[i]
-      el.hidden=![p.name,p.role,...p.skills].join(' ').toLowerCase().includes(query)
-      if(!el.hidden)count++
-    })
-    $('#staffTotal').textContent='Найдено · '+count+' из '+s.people.length
-    return
+  if(x.id==='staffSearch'||x.name==='staffUnit'){
+    staffQuery=$('#staffSearch').value;unitFilter=$('[name=staffUnit]').value
+    return filterStaff()
   }
   if(!x.closest('.filters'))return
   if(x.type==='search')search=x.value
@@ -799,9 +863,10 @@ document.addEventListener('input',ev=>{
   $('#rows').innerHTML=taskRows();icons()
 })
 try{
-  const r=await (await fetch('/workspace')).json()
+  const r=practice?{rev:0,state:rehearsal(practice[0]),token:(await (await fetch('/workspace')).json()).token}:await (await fetch('/workspace')).json()
   ;({rev,token,api,state:s,bot:botAvailable}=r)
   if(s)s={...defaults,...s}
-  if(s?.week)w=localStorage.getItem('week')||s.week
+  if(practice){w=s.week;tab=practice[0]==='expo'?'plan':'projects'}
+  else if(s?.week)w=localStorage.getItem('week')||s.week
   render()
 }catch(err){main.textContent='Не удалось открыть план. Перезапустите сервер и обновите страницу.';console.error(err)}

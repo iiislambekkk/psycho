@@ -16,6 +16,21 @@ export const capacity=(p,w)=>p.limits?.[w]??p.cap
 export const roster=(s,w)=>s.people.map(p=>({...p,cap:capacity(p,w)}))
 export const available=(p,t)=>!p.away?.includes(t.date)&&!t.declined?.includes(p.id)
 const eligible=(p,t)=>matches(p,t)&&available(p,t)
+export const sizeOptions=[['auto','Автоматически по числу сотрудников'],['small','Небольшая · до 24'],['medium','Средняя · 25–69'],['large','Большая · от 70']]
+export const scale=s=>s.scale&&s.scale!=='auto'?s.scale:s.people.length<25?'small':s.people.length<70?'medium':'large'
+export const pollFor=(s,event,w)=>s.surveys?.find(x=>x.event===event&&x.week===w)
+export const reply=(s,p,t)=>pollFor(s,t.event,monday(t.date))?.answers?.[p.id]||''
+export function participation(s,p,t){
+  const poll=pollFor(s,t.event,monday(t.date))
+  if(!poll)return ''
+  const answer=poll.answers?.[p.id]
+  return answer==='no'?'Не участвует в этом проекте':poll.only&&answer!=='yes'?'Нет положительного отклика':''
+}
+export function preference(s,p,t){
+  const poll=pollFor(s,t.event,monday(t.date))
+  if(!poll)return 0
+  return (poll.answers?.[p.id]==='yes'?4:0)+(poll.unit&&p.unit===poll.unit?1:0)
+}
 export const styles=[
   ['Демократический','Сначала предложить','Педагог может изменить условия. В план работы поручение попадёт после личного согласия.','Обсудите способ работы и подтвердите, что срок подходит.'],
   ['Директивный','Назначить по инструкции','Руководитель назначает исполнителя и задаёт обязательную точку проверки.','Действуйте по инструкции. В контрольной точке покажите промежуточный результат.'],
@@ -62,14 +77,14 @@ export function demo(s,w){
 }
 
 // Reserve scarce skills first, then favour the lower projected utilisation.
-export function distribute(s,w,now){
+export function distribute(s,w,now,project=""){
   const rows=weekTasks(s,w),people=roster(s,w)
   const load=Object.fromEntries(people.map(p=>[p.id,minutes(rows,p.id)]))
   const known=new Set(rows.filter(t=>t.owner).map(t=>t.owner+'|'+t.event))
   const previous=weekTasks(s,day(w,-7))
   const projected=rows.slice()
-  const items=rows.filter(t=>!t.owner&&t.status==='draft')
-    .map(t=>({t,options:people.filter(p=>eligible(p,t)&&load[p.id]+t.minutes<=p.cap&&!tryTask(p,t,rows,now)?.reason)}))
+  const items=rows.filter(t=>(!project||t.event===project)&&!t.owner&&t.status==='draft')
+    .map(t=>({t,options:people.filter(p=>eligible(p,t)&&!participation(s,p,t)&&load[p.id]+t.minutes<=p.cap&&!tryTask(p,t,rows,now)?.reason)}))
     .sort((a,b)=>a.options.length-b.options.length||Number(b.t.timing==='fixed')-Number(a.t.timing==='fixed')||b.t.minutes-a.t.minutes)
     .map(({t,options})=>{
       const ratio=p=>(load[p.id]+t.minutes)/p.cap
@@ -77,11 +92,18 @@ export function distribute(s,w,now){
         const reserve=Number(p.cap-load[p.id]-t.minutes<(s.reserve??10))
         const continuity=s.priority==='continuity'&&known.has(p.id+'|'+t.event)
         const rotation=s.priority==='rotation'&&previous.some(x=>x.owner===p.id&&x.skill===t.skill)
-        return 5*reserve+ratio(p)-2*Number(continuity)+2*Number(rotation)
+        return 8*reserve+ratio(p)-preference(s,p,t)-2*Number(continuity)+2*Number(rotation)
       }
       const p=options.filter(p=>ratio(p)<=1&&!tryTask(p,t,projected,now)?.reason).sort((a,b)=>score(a)-score(b))[0]
       if(p){projected.push({...t,owner:p.id});load[p.id]+=t.minutes;known.add(p.id+'|'+t.event)}
-      return {t,p,used:p&&load[p.id]}
+      let reason=''
+      if(!p){
+        const skilled=people.filter(x=>matches(x,t))
+        const willing=skilled.filter(x=>available(x,t)&&!participation(s,x,t))
+        reason=!skilled.length?'В профилях нет этого навыка':!willing.length?'Нет доступных участников с учётом отказов и откликов':
+          !willing.some(x=>load[x.id]+t.minutes<=x.cap)?'Не хватает недельного лимита':'Нет подходящего окна в расписании'
+      }
+      return {t,p,reason,used:p&&load[p.id]}
     })
   return items.map(x=>({...x,slot:x.p&&timetable(x.p,projected,w,now).slots.get(x.t.id)}))
 }
@@ -103,21 +125,23 @@ export function suggest(s,w,reserve=s.reserve??10,now){
   const booked=Object.fromEntries(people.map(p=>[p.id,rows.filter(t=>t.owner===p.id)]))
   const initial=p=>calendar(p,booked[p.id]).issues
   const conflicts=new Set(people.filter(p=>initial(p).length).map(p=>p.id))
-  const pool=rows.filter(t=>t.status==='draft'&&people.some(p=>p.id===t.owner&&(load[p.id]>p.cap||conflicts.has(p.id))))
-    .map(t=>[t,people.filter(p=>p.id!==t.owner&&eligible(p,t)&&load[p.id]+t.minutes<=p.cap)])
+  const unwilling=rows.filter(t=>t.status==='draft'&&people.some(p=>p.id===t.owner&&participation(s,p,t)))
+  const pool=rows.filter(t=>t.status==='draft'&&people.some(p=>p.id===t.owner&&(load[p.id]>p.cap||conflicts.has(p.id)||unwilling.includes(t))))
+    .map(t=>[t,people.filter(p=>p.id!==t.owner&&eligible(p,t)&&!participation(s,p,t)&&load[p.id]+t.minutes<=p.cap).sort((a,b)=>preference(s,b,t)-preference(s,a,t))])
     .filter(([,ps])=>ps.length).sort(([a],[b])=>b.minutes-a.minutes)
   let best,steps=0
   const moves=[]
   function search(start,assigned){
     if(++steps>30000)return
     const blocked=people.reduce((n,p)=>n+calendar(p,assigned[p.id]).issues.length,0)
-    const cost=[blocked,excess(),people.reduce((n,p)=>n+Math.max(0,Math.min(reserve,p.cap)-Math.max(0,p.cap-load[p.id])),0),moves.length]
+    const cost=[blocked+unwilling.filter(t=>!moves.some(m=>m.t===t)).length,excess(),people.reduce((n,p)=>n+Math.max(0,Math.min(reserve,p.cap)-Math.max(0,p.cap-load[p.id])),0),moves.length]
     if(!best||cost.some((v,i)=>v<best.cost[i]&&cost.slice(0,i).every((x,j)=>x===best.cost[j])))
       best={cost,moves:[...moves],load:{...load}}
     if(!cost[0]&&!cost[1]&&!cost[2])return
     for(let j=start;j<pool.length&&steps<=30000;j++){
       const [t,targets]=pool[j]
       for(const p of targets){
+        if(steps>30000)break
         if(load[p.id]+t.minutes>p.cap)continue
         const dest=[...assigned[p.id],{...t,owner:p.id}]
         if(calendar(p,dest).issues.length)continue

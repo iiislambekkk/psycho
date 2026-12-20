@@ -27,8 +27,8 @@ export function makePack(index,event,w,style){
   }))
 }
 export function repeat(rows,w){
-  return rows.map(t=>({...t,timing:fixed(t)?'fixed':'flex'})).map(({timing,event,title,minutes,skill,outcome,allow,ask,time,style,check,resource,situation,date,owner})=>({
-    id:uid(),status:'draft',timing,event,title,minutes,skill,outcome,allow,ask,time,style,check,resource,situation,
+  return rows.map(t=>({...t,timing:fixed(t)?'fixed':'flex'})).map(({zone,timing,event,title,minutes,skill,outcome,allow,ask,time,style,check,resource,situation,date,owner})=>({
+    id:uid(),status:'draft',zone,timing,event,title,minutes,skill,outcome,allow,ask,time,style,check,resource,situation,
     date:day(w,(new Date(date+'T12:00').getDay()+6)%7),owner
   }))
 }

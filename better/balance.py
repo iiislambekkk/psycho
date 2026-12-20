@@ -23,6 +23,7 @@ TOKEN = secrets.token_urlsafe(32)
 BUSY = threading.Lock()
 FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 FILES = {"index.html":"text/html", "style.css":"text/css", "app.js":"text/javascript",
+         "ops.js":"text/javascript","olympiad.js":"text/javascript","projects.css":"text/css","winter.png":"image/png",
          "example.xlsx":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
          "import.js":"text/javascript","lessons.js":"text/javascript","import.css":"text/css",
          "studio.css":"text/css","campus.png":"image/png","edition.js":"text/javascript",
