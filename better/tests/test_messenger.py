@@ -79,6 +79,17 @@ class TelegramTests(unittest.TestCase):
         self.respond("yes")
         self.assertEqual(answers(),{})
 
+    def test_internal_review_and_refusal(self):
+        self.send()
+        with self.db:
+            old=m.load(self.db)[1]
+            new=json.loads(json.dumps(old))
+            new['tasks'][0].update(review='Обсудили',situation='Второй вопрос')
+            m.reconcile(self.db,old,new)
+            m.commit(self.db,new)
+        self.assertEqual(self.respond('no')['owner'],'')
+        self.assertNotIn('review',m.load(self.db)[1]['tasks'][0])
+
     def test_requires_approval(self):
         with patch.object(m,'api') as api,self.assertRaises(ValueError):
             self.action('send',task='t',message='План')

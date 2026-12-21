@@ -62,8 +62,11 @@ def reconcile(db, old, new):
         if people.get(p["id"])!=p["name"]:
             unlink(db,p["id"])
     after={t["id"]:t for t in new["tasks"]}
+    def delivery_fields(t):
+        # Internal discussion notes do not change the message or its buttons.
+        return {k:v for k,v in (t or {}).items() if k not in ("review","situation")}
     for t in old["tasks"]:
-        if after.get(t["id"])!=t or old["lead"]!=new["lead"]:
+        if delivery_fields(after.get(t["id"]))!=delivery_fields(t) or old["lead"]!=new["lead"]:
             db.execute("DELETE FROM deliveries WHERE tid=?",(t["id"],))
 
 
@@ -143,6 +146,8 @@ def incoming(db,u,state):
     elif t["status"]=="offer" and verb=="no":
         t.setdefault("declined",[]).append(t["owner"])
         t.update(status="draft",owner="")
+        for key in ("review","support","contact","checked","actual","issue","beforeHelp"):
+            t.pop(key,None)
         note="Предложение снято"
     elif t["status"] in ("offer","active") and verb=="help":
         t.update(beforeHelp=t["status"],status="help",issue="Коллега просит связаться лично.")

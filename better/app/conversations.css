@@ -1,0 +1,37 @@
+.talkBand{padding:19px 22px;background:linear-gradient(115deg,#103f3c,#126456);color:#fff;border-radius:17px;font-size:14px}
+.talkBand small{color:#c0e6d6;font-weight:600;letter-spacing:.6px}
+.talkBand h3{font-size:21px;margin:6px 0;line-height:1.23}
+.talkBand div{color:#dfefe9;line-height:1.45}
+dialog.wide:has(.talkBand){width:min(760px,95vw)}
+.talkIntro{margin-top:12px;flex-wrap:wrap}
+.talkCase{border-bottom:1px solid var(--line);padding:17px 0;font-size:14px;overflow-wrap:anywhere}
+.talkCase .spread{display:grid;grid-template-columns:1fr auto;align-items:start}
+.talkCase .pair{margin-top:10px;align-items:start}
+.talkCase .pair small{margin-bottom:3px;color:var(--teal);font-weight:540}
+.talkCase+small{margin-top:10px}
+.talkCase label{margin-top:9px;font-size:13px}
+.talkCase select,.talkCase input{padding:10px;font-size:14px}
+.talkCase>label:has(select){display:flex;align-items:center;justify-content:space-between;gap:10px}
+.talkCase>label select{width:45%;margin:0}
+.talkPair{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+[data-result]{border-radius:20px;font-size:12px;background:#ffeddb;color:#994319;padding:4px 10px;font-weight:600}
+[data-result=same]{color:#09634a;background:#ddf4e6}
+[data-result=pending]{color:#39597d;background:#e7effa}
+.talkAdvice,.talkRow{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);margin-top:16px;padding-top:13px}
+.talkAdvice{background:#f1f6f3;padding:16px;border:0;border-radius:14px;font-size:14px}
+.talkAdvice svg{width:22px;height:22px;color:var(--teal)}
+.talkRow button{flex:none}
+.talkLog{padding:15px;border:1px solid var(--line);border-radius:12px;margin-top:18px}
+.talkLog summary{cursor:pointer;color:var(--teal);font-weight:590}
+.talkLog small{margin-top:8px}
+.talkStats{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:18px 0 12px}
+.talkStats b{font-size:24px;color:var(--teal)}
+.talkBand~label textarea[name=letter]{min-height:100px}
+@media(max-width:640px){
+.talkCase .spread,.talkPair{grid-template-columns:1fr;justify-items:stretch;gap:6px}
+.talkCase>label:has(select),.talkRow{display:block}
+.talkCase>label select{width:100%;margin-top:6px}
+[data-result]{justify-self:start}
+.talkBand{padding:16px}
+.demoStrip .line{flex-wrap:wrap}
+}

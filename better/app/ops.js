@@ -1,3 +1,4 @@
+import {concentration} from './conversations.js'
 import {scale,pollFor,minutes,uid,participation} from './plan.js'
 import {fixed,span,exact} from './timetable.js'
 import {tracks,sources} from './olympiad.js'
@@ -31,6 +32,7 @@ export function tools({s,w,rows,e,btn,ico,select,field,fmt,period,popup,save,toa
       <div class="readiness"><i style="width:${progress*100/items.length}%"></i></div>
       <div class="line tools">${vacant.length?btn('distribute','Подобрать на свободные места','users','primary',active):''}${btn('survey',poll?'Отклики и подбор':'Собрать отклики','messages-square','',active)}${btn('eventTask','Добавить поручение','plus','plain',active)}</div>
       ${poll?`<small class="pollStatus">${poll.open?'Сбор открыт':'Сбор закрыт'} · ${poll.only?'Только добровольцы':'Сначала заинтересованные'}${poll.unit?' · приоритет команды «'+e(poll.unit)+'»':''}</small>`:''}
+      <div class="talkRow">${btn('recap','Разбор проекта','messages-square','plain',active)}<small>${e(s.recaps?.find(x=>x.week===w&&x.event===active)?.lesson||'Сверьте фактическое время и выберите одно изменение к следующему разу.')}</small></div>
       ${pending.length?`<button class="pendingTask plain" data-action="card" data-value="${pending[0].id}">${ico('send')}Ещё без подтверждения · ${pending.length}. Открыть первое поручение</button>`:''}
       </section>
       ${help.map(t=>`<div class="dispatchAlert"><div class="grow">Нужна помощь · ${e(t.title)}</div>${btn('card','Открыть запрос','life-buoy','',t.id)}</div>`).join('')}
@@ -44,7 +46,10 @@ export function tools({s,w,rows,e,btn,ico,select,field,fmt,period,popup,save,toa
         <span>${e(t.title)}<small>${e(t.skill||'Любой навык')} · ${t.minutes} мин</small></span>
         <span>${e(byId(t.owner)?.name||'Свободно')}<small class="${!t.owner||conflict(t)?'late':''}">${conflict(t)?'Конфликт':!t.owner?'Нужен коллега':statuses[t.status]}</small></span>${ico('chevron-right')}</button>`).join('')}</details>`
       }).join('')}</div>
-      <aside><section><h3>Команда проекта</h3><p>Участники по направлениям работы</p>${[...new Set(items.map(t=>t.skill))].map(skill=>{
+      <aside>${concentration(items).map(([id,n])=>`<section><h3>Как распределена работа</h3>
+        <p>${e(byId(id)?.name)} · ${n} из ${items.length} поручений, ${minutes(items,id)} мин на проект.</p>
+        <small>У одного человека половина задач или больше. Уточните лично, удобно ли это. Сверьте время по всей неделе.</small>
+        ${btn('availability','Проверить нагрузку','scale','plain',id)}</section>`).join('')}<section><h3>Команда проекта</h3><p>Участники по направлениям работы</p>${[...new Set(items.map(t=>t.skill))].map(skill=>{
         const tasks=items.filter(t=>t.skill===skill),ids=[...new Set(tasks.map(t=>t.owner).filter(Boolean))]
         return `<div class="skillSummary"><strong>${e(skill||'Без специализации')}</strong><small>${ids.map(id=>e(byId(id)?.name)).join(', ')||'Нет исполнителей'}</small>${tasks.some(t=>!t.owner)?'<em>Свободных мест · '+tasks.filter(t=>!t.owner).length+'</em>':''}</div>`
       }).join('')}</section></aside></div>`:`<section class="empty"><h2>На этой неделе нет проектов</h2><p>Добавьте мероприятие или откройте один из трёх учебных сценариев.</p>${btn('library','Выбрать мероприятие','library-big')}</section>`
@@ -138,4 +143,3 @@ export function tools({s,w,rows,e,btn,ico,select,field,fmt,period,popup,save,toa
   }
   return {dashboard,batch,survey,demos,loadPanel}
 }
-

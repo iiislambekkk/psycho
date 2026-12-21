@@ -1,3 +1,5 @@
+import {conversations,support,supportText,forgetPersonal} from './conversations.js'
+const talk=()=>conversations({s,w,modal,practice,popup,e,btn,ico,field,area,select,submit,toast,task,update,copy,save,rows:schoolWeek()})
 import {sizeOptions,scale,reply,participation,preference} from './plan.js'
 import {tools as projectTools,units,scaleName} from './ops.js'
 import {tracks,competition,rehearsal} from './olympiad.js'
@@ -25,7 +27,7 @@ function demoInfo(){
   if(!practice)return ''
   const guide={code:'У дежурного в кабинете 203 появился урок. Найдите замену, затем закройте свободные посты.',robot:'Вторая смена без команды. Проверьте отклики и найдите двух судей на одно время.',expo:'У Алии 110 минут при лимите 90. Сравните варианты передачи.'}
   return `<div class="demoStrip"><div class="wrap spread"><span><b>Демо · ${practice[1]}</b> ${guide[practice[0]]}<small>Изменения действуют до перезагрузки. Сообщения и ИИ отключены.</small></span>
-  <div class="line">${btn('restartDemo','Сначала','rotate-ccw','plain')}${btn('exitDemo','Выйти','x')}</div></div></div>`
+  <div class="line">${practice[0]==='expo'&&s.tasks.find(x=>x.title==='Составить программу выставки'&&x.owner)?btn('rehearse','Репетиция выставки','messages-square','primary',s.tasks.find(x=>x.title==='Составить программу выставки'&&x.owner).id):''}${btn('restartDemo','Сначала','rotate-ccw','plain')}${btn('exitDemo','Выйти','x')}</div></div></div>`
 }
 import {openImport} from './import.js'
 import {editSchedule} from './calendar.js'
@@ -65,6 +67,7 @@ function popup(title,html,wide=false){
   modal.scrollTop=0;icons()
 }
 modal.oncancel=()=>document.body.append($('#toast'))
+modal.addEventListener('close',()=>{if(!modal.open&&modal.querySelector('.talkBand'))modal.replaceChildren()})
 const person=id=>s.people.find(p=>p.id===id)
 const task=id=>s.tasks.find(t=>t.id===id)
 const avatar=p=>`<span class="avatar c${s.people.findIndex(x=>x.id===p?.id)%5}">${p?e(p.name.split(/\s+/).slice(0,2).map(x=>x[0]).join('')):'?'}</span>`
@@ -79,11 +82,21 @@ async function post(url,body={}){
   if(!res.ok)throw Error(r.error||'Откройте страницу заново')
   return r
 }
-async function save(next,message='Изменения сохранены',after,remember=true){
+async function save(next,message='Изменения сохранены',after,remember=true,editedId=null){
   if(locked)return
   locked=true
   try{
-    if(next)next.week=w
+    if(next){
+      next.week=w
+      if(remember&&s){
+        const prior=new Map(s.tasks.map(t=>[t.id,t.owner]))
+        for(const t of next.tasks)if(prior.has(t.id)&&t.owner!==prior.get(t.id)){
+          const revised=t.support&&editedId===t.id?{support:t.support,contact:t.contact}:null
+          forgetPersonal(t)
+          if(revised)Object.assign(t,revised)
+        }
+      }
+    }
     const r=await post('save',{rev,state:next})
     undo=remember&&s?{state:s,w}:null
     s=r.state?{...defaults,...r.state}:null;rev=r.rev
@@ -281,7 +294,7 @@ function focus(rows){
   const late=rows.filter(overdue)
   const free=rows.filter(t=>!t.owner)
   const ready=rows.filter(t=>t.status==='ready')
-  const question=rows.find(t=>t.situation&&!t.review&&t.status!=='done')
+  const question=rows.find(t=>t.owner&&t.situation&&!t.review&&t.status!=='done')
   const waiting=rows.filter(t=>t.status==='offer')
   const draft=rows.find(t=>t.status==='draft')
   const actions=[]
@@ -371,12 +384,19 @@ function editTask(id){
   <div class="pair">${area('Можно решить самостоятельно','allow',t.allow)}${area('Когда нужно согласование','ask',t.ask)}</div>
   <div id="check">${field('Когда показать промежуточный результат','check',t.check,'text','')}</div>
   ${field('Доступные ресурсы и помощь','resource',t.resource,'text','')}${field('Какой спорный случай обсудить','situation',t.situation,'text','placeholder="Можно добавить позже"')}
+  <details class="talkLog" ${t.support?'open':''}><summary>Поддержка исполнителя</summary>
+  <small>Договоритесь о помощи именно в этой задаче. Право принимать решение остаётся прежним.</small>
+  ${select('Как помочь','support',t.support,support)}
+  <div id="supportNote"><p></p>${field('Как и когда связаться','contact',t.contact,'text','maxlength="200" placeholder="В среду на пробном запуске в 15:00"')}<small>Если нужен второй педагог, добавьте его время в план отдельным поручением.</small></div></details>
   ${id?'<p>После изменения условий вернём поручение в черновики. Прежнюю договорённость нужно подтвердить заново.</p>':''}
   <footer>${id?btn('delete','Удалить','trash-2','danger plain',id):''}${submit('Сохранить черновик')}</footer></form>`,true)
   fit()
 }
 function fit(source){
   const f=$('#task'),fields=f.elements
+  if(source?.name==='owner'){fields.support.value='';fields.contact.value=''}
+  $('#supportNote').hidden=!fields.support.value
+  $('#supportNote p').textContent=support.find(([k])=>k===fields.support.value)[2]
   const precise=fields.timing.value==='fixed'
   const duration=Number(fields.minutes.value)
   $('#fixedStart').hidden=!precise
@@ -420,10 +440,14 @@ function balance(reserve=s.reserve){
 }
 function message(t){
   const p=person(t.owner)
+  const opening=t.style===0&&['draft','offer'].includes(t.status)
+  const load=minutes(weekTasks(s,monday(t.date)),p.id),cap=capacity(p,monday(t.date))
   return [name(p).split(' ')[0]+', '+(t.style===0&&['draft','offer'].includes(t.status)?'предлагаю взять поручение':'поручение')+' «'+t.title+'».',
     t.event+' · '+(fixed(t)?fmt(t.date)+' с '+clock(exact(t).start)+' до '+t.time:'сдать до '+fmt(t.date)+' к '+t.time)+' · около '+t.minutes+' мин.',
     t.outcome,'Самостоятельно — '+t.allow,'Согласование ('+s.lead+') — '+t.ask,
-    s.backup&&'Если нет ответа — '+s.backup,t.resource&&'Ресурсы — '+t.resource,styles[t.style][3],t.style===1&&t.check,
+    s.backup&&'Если нет ответа — '+s.backup,t.resource&&'Ресурсы — '+t.resource,styles[t.style][3],t.style===1&&t.check,supportText(t),
+    opening&&t.skill&&matches(p,t)&&'Предлагаю вам эту задачу с учётом навыка «'+t.skill+'».',
+    opening&&'С этим поручением на неделю выходит '+load+' мин при лимите '+cap+'. Если ваша оценка другая, предложите её или другой срок.',
     s.private?'Если не хватает времени или нужна помощь, напишите мне лично.':'Если требуется помощь, сообщите об этом до срока.'].filter(Boolean).join('\n')
 }
 function card(id){
@@ -442,11 +466,11 @@ function card(id){
   ${p?hint(p,t,true):''}
   ${t.response?'<div class="ok line">'+ico('send')+e(t.response)+'</div>':''}
   ${t.issue?'<div class="warn">Нужна помощь · '+e(t.issue)+'</div>':''}
-  <div class="details">${[['Результат',t.outcome],['Самостоятельно',t.allow],['Согласовать',t.ask],['К кому обратиться',s.lead],['Если нет ответа',s.backup],['Ресурсы',t.resource],['Проверка',t.style===1?t.check:t.style===2?'Только результат':'По договорённости']].filter(([,v])=>v).map(([l,v])=>'<div><small>'+l+'</small>'+e(v)+'</div>').join('')}</div>
+  <div class="details">${[['Результат',t.outcome],['Самостоятельно',t.allow],['Согласовать',t.ask],['К кому обратиться',s.lead],['Если нет ответа',s.backup],['Ресурсы',t.resource],['Поддержка',supportText(t)],['Проверка',t.style===1?t.check:t.style===2?'Только результат':'По договорённости']].filter(([,v])=>v).map(([l,v])=>'<div><small>'+l+'</small>'+e(v)+'</div>').join('')}</div>
   <div class="move"><strong>${styles[t.style][0]} стиль</strong><p>${styles[t.style][2]}</p>
   <div class="line tools">${p?btn('copy','Скопировать для чата','copy','',id):'Сначала выберите исполнителя.'}${s.telegram&&p&&['draft','active','offer'].includes(t.status)?btn('handoff','Telegram','send','',id):''}</div></div>
   ${t.review?'<p><b>После сверки</b> · '+e(t.review)+'</p>':''}
-  <div class="line tools">${btn('review','Сверить полномочия','messages-square','plain',id)}${t.status==='active'?btn('help','Нужна помощь','life-buoy','plain',id):''}</div>
+  <div class="line tools">${p?btn('review','Сверить полномочия','messages-square','plain',id):''}${t.status==='help'?btn('help','Подготовить ответ','life-buoy','selected',id):''}${t.status==='active'?btn('help','Нужна помощь','life-buoy','plain',id):''}</div>
   ${['active','ready'].includes(t.status)&&!checkpoint?field('Фактическое время, мин · по желанию','actual',t.actual,'number','min="1" max="10080" placeholder="Оценка по плану · '+t.minutes+' мин"'):''}
   ${t.status==='done'&&t.actual!=null?'<div class="ok">План · '+t.minutes+' мин &nbsp; Факт · '+t.actual+' мин</div>':''}
   <footer>${p?actions[t.status]:btn('choose','Подобрать коллегу','users','primary',id)}</footer>`,true)
@@ -474,19 +498,6 @@ function choose(id){
   }
   if(many)for(const input of modal.querySelectorAll('select,input'))input.oninput=show
   show()
-}
-const decisions=['Педагог решает сам','Сначала обсуждают вместе','Решение руководителя']
-let first
-function review(id,phase=0){
-  const t=task(id)
-  popup('Сверка полномочий',phase<2?`<form id="review" data-id="${id}" data-phase="${phase}">
-  <h3>${phase?'Что ответил педагог?':'Как поступили бы вы?'}</h3><p>${phase?'Получите ответ лично или в чате. Ваш выбор скрыт до сравнения.':'Сначала запишите свой ответ. Отправьте педагогу только вопрос, без подсказок.'}</p>
-  ${area('Ситуация','situation',phase?first.situation:t.situation,phase?'readonly':'required')}
-  ${btn('question','Скопировать вопрос','copy')}${select('Кто решает','decision','',[['','Выберите вариант'],...decisions.map((v,i)=>[i,v])],'required')}${field('Первое действие и кого уведомить','action')}
-  <footer>${submit(phase?'Сравнить ответы':'Скрыть мой ответ','arrow-right')}</footer></form>`:
-  `<form id="rule" data-id="${id}"><div class="${first.decision===phase.decision?'ok':'warn'}">${first.decision===phase.decision?'Роль совпала. Сравните первые действия.':'Ответы разошлись. Уточните, в какой момент меняется право решения.'}</div>
-  <p>${e(first.situation)}</p>${[first,phase].map((a,i)=>`<div class="move"><small>${i?'Педагог':'Руководитель'}</small><strong>${decisions[a.decision]}</strong><p>${e(a.action)}</p></div>`).join('')}
-  ${area('Уточнённое право педагога','allow',t.allow)}${area('Что требует согласования','ask',t.ask)}<p>В карте останется согласованное правило. Личные ответы не сохраняются. Проверьте новую формулировку на другом случае.</p><footer>${submit('Внести в черновик')}</footer></form>`)
 }
 let reportState={audience:'team',event:'',theme:[11,0].includes(new Date().getMonth())?'winter':'sunrise',open:false,agreed:false,note:''},reportPages=[],reportText='',drawing=0
 function summary(){
@@ -538,8 +549,17 @@ function library(){
   ${tracks.slice(0,2).map(([key,name,,,icon])=>`<button class="pack" data-action="competition" data-value="${key}">${ico(icon)}<span><strong>${name}</strong><small>${key==='code'?'24 поручения · 4 кабинета':'22 поручения · 2 смены'} · тур в четверг</small></span>${ico('chevron-right')}</button>`).join('')}
   ${btn('demos','Попробовать с учебной командой','play','plain')}
   ${events().length?`<form id="repeat"><h3>Повторить своё мероприятие</h3>${select('Из этой недели','event',event,events().map(k=>[k,k]))}${field('Любая дата целевой недели','week',day(w,7),'date')}
+  <div id="previousLesson"></div>
   ${schoolWeek().some(t=>t.status==='done'&&t.actual!=null)?tick('estimate',true,'Учесть фактическое время','Для поручений с отметкой заменим прежнюю оценку.'):''}
   ${tick('retain',false,'Оставить исполнителей','Начать в статусе черновика без прежних ответов.')}<footer>${submit('Проверить копию','copy')}</footer></form>`:''}`)
+  const source=$('#repeat select')
+  if(source){
+    const refresh=()=>{
+      const rule=s.recaps?.find(x=>x.week===w&&x.event===source.value)?.lesson
+      $('#previousLesson').innerHTML=rule?'<div class="ok"><b>Из прошлого разбора</b><br>'+e(rule)+'</div>':''
+    }
+    source.onchange=refresh;refresh()
+  }
 }
 function confirmDrafts(items){
   drafts=items
@@ -681,6 +701,7 @@ document.addEventListener('submit',ev=>{
       if(d.resource&&task(id)&&d.resource===task(id).resource&&fixed(task(id))&&(d.time!==task(id).time||+d.minutes!==task(id).minutes||d.date!==task(id).date||d.timing!=='fixed')){
         if(!confirm('Время изменилось. Проверьте, доступны ли ресурсы в новый срок. Сохранить с прежним описанием ресурсов?'))return f.elements.resource.focus()
       }
+      if(!d.support){delete d.support;delete d.contact}
       delete d.startAt
       const t={...d,zone:task(id)?.zone||'',id:id||uid(),minutes:+d.minutes,style:+d.style,status:'draft'}
       if(t.owner&&participation(s,person(t.owner),t))return toast(participation(s,person(t.owner),t))
@@ -688,13 +709,8 @@ document.addEventListener('submit',ev=>{
       if(conflict&&!confirm(conflict+'. Сохранить черновик с конфликтом? До устранения конфликта передача будет недоступна.'))return
       if(id)next.tasks[next.tasks.findIndex(x=>x.id===id)]=t
       else next.tasks.push(t)
-      return save(next,'Черновик сохранён',()=>{w=monday(t.date);reset()})
+      return save(next,'Черновик сохранён',()=>{w=monday(t.date);reset()},true,id)
     }
-    case 'help':return update(id,{status:'help',issue:d.issue},'Запрос отмечен')
-    case 'review':
-      if(f.dataset.phase==='0'){first=d;return review(id,1)}
-      return review(id,d)
-    case 'rule':return update(id,{...d,situation:first.situation,status:'draft',checked:false,issue:'',review:'Правило уточнено. Передайте новую версию педагогу.'},'Правило внесено в черновик')
     case 'ai':return generate(f,d)
     case 'drafts':{
       const selected=drafts.flatMap((t,i)=>d[i]?[{...t,event:d.event,date:d['date'+i],minutes:+d['min'+i]}]:[])
@@ -809,11 +825,12 @@ document.addEventListener('click',async ev=>{
       }catch(err){toast(err.message)}finally{b.disabled=false}
       return
     }
-    case 'review':return review(v)
+    case 'review':return talk().review(v)
+    case 'rehearse':return talk().review(v,true)
+    case 'help':return talk().help(v)
+    case 'recap':return talk().recap(v)
     case 'checked':return update(v,{checked:true},'Проверка отмечена. Следующий шаг — приём результата.')
     case 'decline':return update(v,{declined:[...(t.declined||[]),t.owner],owner:'',status:'draft'},'Снято. При подборе на тех же условиях учтём отказ.')
-    case 'question':return copy($('[name=situation]').value+' Кто решает и что вы сделаете первым? Кого уведомите?')
-    case 'help':return popup('Что мешает работе?',`<form id="help" data-id="${v}">${area('Какой ресурс нужен? Без личных обстоятельств','issue')}<footer>${submit('Отметить в плане')}</footer></form>`)
     case 'revise':return editTask(v)
     case 'advance':{
       const status={draft:t.style===0?'offer':'active',offer:'active',help:t.beforeHelp||'active',active:'done',ready:'done',done:'active'}[t.status]

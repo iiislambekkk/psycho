@@ -88,3 +88,36 @@ test('Предметные команды из Excel. Равное число з
   assert.equal(get(entries.slice(1),true),undefined)
 })
 
+
+import {compareCases,forgetPersonal,supportText,projectTime,concentration} from '../app/conversations.js'
+test('Роль и шаг проверяются отдельно. Две неопределённости не дают согласия',()=>{
+  const set=(...roles)=>roles.map(role=>({role}))
+  const a=set('lead','lead','teacher','unknown','teacher')
+  const b=set('teacher','lead','teacher','unknown','teacher')
+  assert.deepEqual(compareCases(a,b,['yes','no','yes','yes']),['role','step','same','unknown','pending'])
+})
+test('Поддержка привязана к исполнителю, границы полномочий к задаче',()=>{
+  const t={support:'example',contact:'После урока',review:'сверено',issue:'запрос',actual:20,checked:true,allow:'обмен'}
+  assert.ok(supportText(t).includes('После урока'))
+  forgetPersonal(t)
+  assert.deepEqual(t,{allow:'обмен'})
+  assert.equal(supportText(t),'')
+})
+test('Для сравнения времени нужны завершённые задания с фактом',()=>{
+  const rows=[{status:'done',minutes:60,actual:80},{status:'done',minutes:25},{status:'active',minutes:15,actual:12}]
+  assert.deepEqual(projectTime(rows),{n:1,plan:60,actual:80})
+})
+test('Концентрация видна с четырёх задач, пустые места не считаются исполнителем',()=>{
+  const run=(...ids)=>concentration(ids.map(owner=>({owner})))
+  assert.deepEqual(run('a','a','a'),[])
+  assert.deepEqual(run('a','a','',''),[['a',2]])
+  assert.deepEqual(run('a','a','b','b'),[['a',2],['b',2]])
+})
+test('Личные условия и обсуждения не попадают в общую сводку',()=>{
+  const s=rehearsal('expo')
+  s.recaps=[{event:s.tasks[0].event,week:s.week,lesson:'СЕКРЕТ'}]
+  for(const t of s.tasks)Object.assign(t,{status:'active',support:'example',contact:'СЕКРЕТ',review:'СЕКРЕТ',issue:'СЕКРЕТ'})
+  const r=prepare(s,s.tasks,{audience:'team'},{active:'В работе'},d=>d,s.week)
+  assert.equal(r.count,8)
+  assert.ok(!JSON.stringify(r).includes('СЕКРЕТ'))
+})
