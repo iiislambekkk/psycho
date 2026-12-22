@@ -1,10 +1,11 @@
+import {openStudy} from './study.js'
 import {conversations,support,supportText,forgetPersonal} from './conversations.js'
 const talk=()=>conversations({s,w,modal,practice,popup,e,btn,ico,field,area,select,submit,toast,task,update,copy,save,rows:schoolWeek()})
 import {sizeOptions,scale,reply,participation,preference} from './plan.js'
 import {tools as projectTools,units,scaleName} from './ops.js'
 import {tracks,competition,rehearsal} from './olympiad.js'
 window.addEventListener('hashchange',()=>location.reload())
-const practice=tracks.find(([id])=>id===location.hash.slice(1))
+const practice=tracks.find(([id])=>id===(location.hash==='#study'?'expo':location.hash.slice(1)))
 let selectedProject='',unitFilter='',staffQuery=''
 const ops=()=>projectTools({s,w,rows:schoolWeek(),e,btn,ico,select,field,fmt,period,popup,save,toast,copy,submit,tick,weeknav,slots:()=>slotMap(schoolWeek()),statuses})
 const projects=()=>ops().dashboard(selectedProject)
@@ -23,11 +24,13 @@ function filterStaff(){
   })
   if($('#staffTotal'))$('#staffTotal').textContent='Найдено · '+count+' из '+s.people.length
 }
+const rehearsalTask=()=>s.tasks.find(x=>x.title==='Составить программу выставки'&&x.owner)?.id
+function study(){openStudy({popup,modal,btn,id:rehearsalTask()})}
 function demoInfo(){
   if(!practice)return ''
-  const guide={code:'У дежурного в кабинете 203 появился урок. Найдите замену, затем закройте свободные посты.',robot:'Вторая смена без команды. Проверьте отклики и найдите двух судей на одно время.',expo:'У Алии 110 минут при лимите 90. Сравните варианты передачи.'}
+  const guide={code:'У дежурного в кабинете 203 появился урок. Найдите замену, затем закройте свободные посты.',robot:'Вторая смена без команды. Проверьте отклики и найдите двух судей на одно время.',expo:'Проверьте расчёты и решения команды.'}
   return `<div class="demoStrip"><div class="wrap spread"><span><b>Демо · ${practice[1]}</b> ${guide[practice[0]]}<small>Изменения действуют до перезагрузки. Сообщения и ИИ отключены.</small></span>
-  <div class="line">${practice[0]==='expo'&&s.tasks.find(x=>x.title==='Составить программу выставки'&&x.owner)?btn('rehearse','Репетиция выставки','messages-square','primary',s.tasks.find(x=>x.title==='Составить программу выставки'&&x.owner).id):''}${btn('restartDemo','Сначала','rotate-ccw','plain')}${btn('exitDemo','Выйти','x')}</div></div></div>`
+  <div class="line">${practice[0]==='expo'?btn('study','Исследование','chart-column','', '')+(rehearsalTask()?btn('rehearse','Репетиция выставки','messages-square','primary',rehearsalTask()):''):''}${btn('restartDemo','Сначала','rotate-ccw','plain')}${btn('exitDemo','Выйти','x')}</div></div></div>`
 }
 import {openImport} from './import.js'
 import {editSchedule} from './calendar.js'
@@ -48,7 +51,7 @@ const select=(label,name,value,options,attrs='')=>`<label>${label}<select name="
 const logo='<div class="logo"><span><b></b><b></b><b></b></span>Баланс</div>'
 const statuses={draft:'Черновик',offer:'Ждём ответ',active:'В работе',help:'Нужна помощь',ready:'На проверке',done:'Готово'}
 const fmt=(d,options={day:'numeric',month:'short'})=>new Date(d+'T12:00').toLocaleDateString('ru-RU',options).replaceAll('.','')
-const period=w=>fmt(w)+' – '+fmt(day(w,6))
+const period=w=>w.slice(0,4)===day(w,6).slice(0,4)?fmt(w)+' – '+fmt(day(w,6)):fmt(w)+' '+w.slice(0,4)+' – '+fmt(day(w,6))+' '+day(w,6).slice(0,4)
 const clone=structuredClone
 let s,rev,token,api,w=monday(),tab='plan',filter='',search='',event='',undo,locked=false,timer
 let step=0
@@ -110,7 +113,7 @@ const priorities=[['even','Равномерная нагрузка','Сравн�
 const stylesIcons=['messages-square','list-checks','compass']
 const option=(key,value,selected,title,text,icon='')=>`<label class="choice"><input type="radio" name="${key}" value="${e(value)}" ${selected==value?'checked':''}>${ico(icon)}<span><strong>${title}</strong><small>${text}</small></span></label>`
 const tick=(key,on,title,text)=>`<label class="toggle"><span><strong>${title}</strong><small>${text}</small></span><input type="checkbox" name="${key}" ${on?'checked':''}></label>`
-const weeknav=()=>`<div class="line dates">${btn('week','Предыдущая неделя','chevron-left','iconOnly',-7)}<strong>${period(w)} · ${w.slice(0,4)}</strong>${btn('week','Следующая неделя','chevron-right','iconOnly',7)}${w!==monday()?btn('today','Сегодня','','plain'):''}</div>`
+const weeknav=()=>`<div class="line dates">${btn('week','Предыдущая неделя','chevron-left','iconOnly',-7)}<strong>${period(w)}${w.slice(0,4)===day(w,6).slice(0,4)?' · '+w.slice(0,4):''}</strong>${btn('week','Следующая неделя','chevron-right','iconOnly',7)}${w!==monday()?btn('today','Сегодня','','plain'):''}</div>`
 const rules=x=>`${priorities.map(([k,l,d],i)=>option('priority',k,x.priority,l,d,['scale','users','repeat-2'][i])).join('')}
 <div class="pair">${field('Запас на человека, мин','reserve',x.reserve,'number','required min="0" max="480"')}${field('Обычный срок сдачи','due',x.due,'time')}</div>
 ${tick('strict',x.strict,'Строгие ограничения','Блокировать передачу при превышении лимита и отсутствии навыка. Черновик сохранить можно.')}`
@@ -134,7 +137,7 @@ function onboarding(){
     start:['С чего начнём?','Выберите задачу для первого запуска. Можно спокойно изучить систему на примере школьной выставки.',
       option('sample','true',String(x.sample),'Выставка проектов','Четыре коллеги, восемь поручений и один перегруженный координатор.','school')+
       option('sample','false',String(x.sample),'Своя команда','Начать с чистого плана и добавить педагогов.','users')+
-      tick('advanced',x.advanced,'Расширенная настройка','Подбор, запас времени, ограничения и порядок обращения за помощью.')+'<a class="sampleLaunch" href="#code">Попробовать олимпиаду на 100 сотрудников</a>'],
+      tick('advanced',x.advanced,'Расширенная настройка','Подбор, запас времени, ограничения и порядок обращения за помощью.')+'<div class="line previewLinks"><a class="sampleLaunch" href="#study">Исследование выставки</a><a class="sampleLaunch" href="#code">Олимпиада на 100 сотрудников</a></div>'],
     style:['Кто принимает решения?','Выберите обычный порядок работы. Для отдельного поручения его можно изменить.',styleChoices(x.style)],
     rules:['Как выбирать коллег?','Сначала проверим навык, доступность и лимит. При прочих равных применим ваш приоритет.',rules(x)],
     climate:['Как обсуждать сложности?','Дайте коллеге понятный способ попросить о помощи, если планы изменились.',climate(x)],
@@ -323,6 +326,15 @@ function recap(rows){
     <p>${actual===expected?'Оценка совпала с фактическим временем.':'На '+Math.abs(actual-expected)+' мин '+(actual>expected?'больше':'меньше')+' ожидаемого.'}</p>
     ${btn('library','Повторить мероприятие','repeat-2','plain')}</section>`
 }
+let chosenDay=''
+function weekStrip(rows){
+  const days=Array.from({length:7},(_,i)=>{
+    const date=day(w,i),items=rows.filter(t=>t.date===date)
+    return {date,minutes:items.reduce((n,t)=>n+effort(t),0),count:items.length}
+  })
+  const max=Math.max(1,...days.map(d=>d.minutes))
+  return `<div class="weekStrip" aria-label="Поручения по дням недели"><button type="button" data-action="day" data-value="" aria-pressed="${!chosenDay}">Вся<br>неделя</button>${days.map(({date,minutes,count})=>`<button type="button" data-action="day" data-value="${date}" aria-label="${fmt(date)} · ${count} поручений · ${minutes} мин" aria-pressed="${date===chosenDay}" title="${count} поручений · ${minutes} мин"><b>${fmt(date,{weekday:'short'})} ${Number(date.slice(-2))}</b><small>${minutes?minutes+' мин':'—'}</small><i><u style="width:${100*minutes/max}%"></u></i></button>`).join('')}</div>`
+}
 function plan(){
   const rows=schoolWeek(),total=rows.reduce((n,t)=>n+effort(t),0),done=count(rows,'done')
   if(!events().includes(event))event=''
@@ -330,9 +342,10 @@ function plan(){
   <div class="landscape"><div class="eyebrow">${ico('school')}${e(s.org)} <span>/</span> ${styles[s.style][0]} стиль</div>
   <h1>${events().length===1?e(events()[0]):'План недели'}</h1>
   <div class="stats">${[[rows.length,'Поручений'],[done+' из '+rows.length,'Готово'],[total+' мин','Подготовка']].map(([n,k])=>'<div><b>'+n+'</b><small>'+k+'</small></div>').join('')}</div>
-  ${btn('summary','Подготовить сводку','book-open','paperBtn')}</div>
+  <div class="heroActions">${btn('summary','Подготовить сводку','book-open','paperBtn')}${s.sample&&!practice?btn('launch','Исследование выставки','chart-column','studyLink','study'):''}</div></div>
   ${!s.people.length?`<section class="empty"><h2>Кому можно поручить работу?</h2><p>Добавьте коллегу, укажите навыки и время на дополнительную работу.</p>${btn('person','Добавить коллегу','user-plus','primary')}</section>`:''}
   <div class="board"><div class="tasks"><section class="list"><div class="spread"><h2>Поручения</h2><div class="switch">${[['dates','По дням','calendar-days'],['people','По людям','users'],['states','По этапам','columns-3']].map(([id,l,i])=>btn('mode',l,i,mode===id?'selected':'plain',id)).join('')}</div></div>
+  ${rows.length?weekStrip(rows):''}
   <div class="filters">${select('','event',event,[['','Все мероприятия'],...events().map(x=>[x,x])],'aria-label="Мероприятия"')}${select('','filter',filter,[['','Все статусы'],...Object.entries(statuses),['none','Без исполнителя'],['late','Просрочено'],['conflict','Конфликт расписания']],'aria-label="Статусы"')}<input type="search" value="${e(search)}" placeholder="Поиск по плану" aria-label="Поиск"></div>
   <div id="rows">${taskRows()}</div></section></div>
   <aside><section class="decisions"><h2>Требуют внимания</h2>${rows.length?focus(rows):'<p>Добавьте событие из библиотеки или опишите его помощнику.</p>'}</section>
@@ -343,7 +356,7 @@ function plan(){
 }
 function taskRows(){
   const slots=slotMap(schoolWeek())
-  const rows=schoolWeek().filter(t=>(!filter||(filter==='conflict'?slots.get(t.id)?.reason:filter==='none'?!t.owner:filter==='late'?overdue(t):t.status===filter))&&(!event||t.event===event)&&[t.title,name(person(t.owner)),t.event,t.skill].join(' ').toLowerCase().includes(search.toLowerCase()))
+  const rows=schoolWeek().filter(t=>(!chosenDay||t.date===chosenDay)&&(!filter||(filter==='conflict'?slots.get(t.id)?.reason:filter==='none'?!t.owner:filter==='late'?overdue(t):t.status===filter))&&(!event||t.event===event)&&[t.title,name(person(t.owner)),t.event,t.skill].join(' ').toLowerCase().includes(search.toLowerCase()))
   rows.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
   const groups=mode==='states'?Object.entries(statuses):mode==='people'?[...s.people.map(p=>[p.id,p.name]),['','Без исполнителя']]:[...new Set(rows.map(t=>t.date))].map(d=>[d,displayDate(d)])
   const key={dates:'date',people:'owner',states:'status'}[mode]
@@ -352,19 +365,20 @@ function taskRows(){
     if(!items.length)return ''
     return `<div class="groupTitle spread"><b>${e(title)}</b><small>${items.reduce((n,t)=>n+effort(t),0)} мин</small></div>`+items.map(t=>{
       const p=person(t.owner),conflict=slots.get(t.id)?.reason
-      return `<button class="row" data-action="card" data-value="${t.id}"><span class="when ${overdue(t)?'late':''}">${mode==='dates'?(fixed(t)?clock(exact(t).start):t.time):fmt(t.date)}<small>${effort(t)} мин</small></span><span class="grow"><strong>${e(t.title)}</strong><small>${e(t.event)}${fixed(t)?' · '+span(exact(t)):''}${conflict?' · <em>Конфликт расписания</em>':overdue(t)?' · <em>Срок прошёл</em>':''}</small></span><span class="executor">${avatar(p)}<small>${e(p?.name.split(' ')[0]||'Назначить')}</small></span><span class="pill ${t.status}">${statuses[t.status]}</span>${ico('chevron-right')}</button>`
+      return `<button class="row" data-state="${conflict?'conflict':t.status}" data-action="card" data-value="${t.id}"><span class="when ${overdue(t)?'late':''}">${mode==='dates'?(fixed(t)?clock(exact(t).start):t.time):fmt(t.date)}<small>${effort(t)} мин</small></span><span class="grow"><strong>${e(t.title)}</strong><small>${e(t.event)}${fixed(t)?' · '+span(exact(t)):''}${conflict?' · <em>Конфликт расписания</em>':overdue(t)?' · <em>Срок прошёл</em>':''}</small></span><span class="executor">${avatar(p)}<small>${e(p?.name.split(' ')[0]||'Назначить')}</small></span><span class="pill ${t.status}">${statuses[t.status]}</span>${ico('chevron-right')}</button>`
     }).join('')
   }).join('')||`<div class="empty"><h3>${schoolWeek().length?'Нет совпадений':'Неделя свободна'}</h3>${schoolWeek().length?btn('reset','Сбросить фильтры','x'):btn('library','Выбрать мероприятие','library-big')}</div>`
 }
 function render(){
   if(!s)return onboarding()
+  if(chosenDay&&monday(chosenDay)!==w)chosenDay=''
   if(unitFilter&&unitFilter!=='-'&&!units(s).includes(unitFilter))unitFilter=''
   main.innerHTML=demoInfo()+head()+'<div class="wrap content">'+({plan,team,settings,summary,projects}[tab]())+'</div>'
   icons()
   if(tab==='team')filterStaff()
   if(tab==='summary')previewReport()
 }
-function reset(){filter=event=search=''}
+function reset(){chosenDay=filter=event=search=''}
 
 function editPerson(id){
   const p=person(id)||{skills:[],cap:90}
@@ -803,6 +817,11 @@ document.addEventListener('click',async ev=>{
       if(!reportPages.length)return toast('Нет готовых страниц.')
       if(v===''&&reportPages.length>1)return toast('У каждой страницы есть кнопка скачивания. Для всех сразу выберите PDF.')
       return downloadPage(+v)
+    case 'day':{
+      chosenDay=v===chosenDay?'':v
+      document.querySelectorAll('[data-action=day]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.value===chosenDay))
+      $('#rows').innerHTML=taskRows();icons();return
+    }
     case 'mode':mode=v;break
     case 'availability':return availability(v)
     case 'configure':return startWizard(true)
@@ -826,6 +845,7 @@ document.addEventListener('click',async ev=>{
       return
     }
     case 'review':return talk().review(v)
+    case 'study':return study()
     case 'rehearse':return talk().review(v,true)
     case 'help':return talk().help(v)
     case 'recap':return talk().recap(v)
@@ -886,4 +906,5 @@ try{
   if(practice){w=s.week;tab=practice[0]==='expo'?'plan':'projects'}
   else if(s?.week)w=localStorage.getItem('week')||s.week
   render()
+  if(location.hash==='#study')study()
 }catch(err){main.textContent='Не удалось открыть план. Перезапустите сервер и обновите страницу.';console.error(err)}

@@ -116,7 +116,7 @@ export function conversations({s,w,modal,practice,popup,e,btn,ico,field,area,sel
     function rule(questions){
       const editable=t.status!=='done'
       popup('Договорённость',`<form>${band('Финальный шаг',t.title,'Укажите границу самостоятельности, кому сообщить об изменении и когда передать решение дальше.')}
-      ${sample?`<p>Запись тоже требует экрана. При отказе проектора нужно решить, можно ли изменить формат всей выставки.</p>${local('rule','Подставить правило из отчёта')}`:''}
+      ${sample?`<div class="projectorCase"><img alt="Проектор в школьном кабинете" src="projector.png"><div><strong>А если экран погас у всех?</strong><p>Для видео тоже нужен проектор. Решите, кто остановит показ и кто разрешит перейти к устному разбору.</p>${local('rule','Подставить правило из отчёта')}</div></div>`:''}
       ${area('Можно решить самостоятельно','allow',t.allow)}
       ${area('Когда нужно согласование','ask',t.ask)}
       ${field('Новый случай для следующей проверки','nextCase',questions[0],'text','')}

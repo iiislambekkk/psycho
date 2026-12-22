@@ -121,3 +121,27 @@ test('Личные условия и обсуждения не попадают 
   assert.equal(r.count,8)
   assert.ok(!JSON.stringify(r).includes('СЕКРЕТ'))
 })
+
+import {compareRules,simulate} from '../app/study.js'
+test('Методика выставки. Строгая и расширенная трактовки расходятся ровно в одной строке',()=>{
+  const strict=compareRules(false), broad=compareRules(true)
+  assert.deepEqual(strict.rows.map(d=>Number(d.before)),[1,0,0,1,0,0])
+  assert.deepEqual(broad.rows.map(d=>Number(d.before)),[1,1,0,1,0,0])
+  assert.deepEqual([strict.initial,strict.delta,broad.initial,broad.delta],[2,'66,7',3,'50,0'])
+})
+test('Изменение распределения не меняет сумму минут. Резервы проверяются по людям',()=>{
+  const states=[0,1,2].map(i=>simulate(i,0))
+  for(const s of states)assert.deepEqual([s.total,s.spare],[235,50])
+  assert.deepEqual(states.map(s=>s.load.map(x=>x.used)),[[110,60,30,35],[90,60,50,35],[75,75,50,35]])
+})
+test('Граница запаса эксперта зависит от передачи проверки форматов',()=>{
+  assert.equal(simulate(2,15).load[1].left,0)
+  assert.equal(simulate(2,20).load[1].left,-5)
+  assert.equal(simulate(1,20).load[1].left,10)
+  assert.equal(simulate(2,20).spare,30)
+  for(let d=0;d<=30;d+=5)for(let plan=0;plan<3;plan++){
+    const {load,spare,total}=simulate(plan,d)
+    assert.equal(spare,load.reduce((s,p)=>s+p.left,0))
+    assert.equal(total,235+d)
+  }
+})
